@@ -131,12 +131,13 @@ async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_by
     )
 
 
-async def send_rounded_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO) -> None:
+async def send_rounded_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None) -> None:
     try:
         await bot.send_video_note(
             chat_id,
             output_bytes,
             reply_to_message_id=message_id,
+            reply_markup=reply_markup,
             read_timeout=20,
             write_timeout=None
         )

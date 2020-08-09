@@ -159,9 +159,12 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         telegram.Audio,
         telegram.Document,
         telegram.Voice,
+        telegram.Video,
         telegram.Sticker
     )):
         return
+
+    should_skip_conversion = isinstance(attachment, telegram.Video)
 
     file_size = attachment.file_size
 
@@ -176,7 +179,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
     input_file_id = attachment.file_id
     input_file_name = None
 
-    if isinstance(attachment, (telegram.Audio, telegram.Document)):
+    if isinstance(attachment, (telegram.Audio, telegram.Document, telegram.Video)):
         input_file_name = attachment.file_name
 
         if input_file_name is None and isinstance(attachment, telegram.Audio):
@@ -219,6 +222,17 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                 output_bytes.write(mp3_bytes)
 
             output_bytes.name = 'voice.mp3'
+        elif should_skip_conversion:
+            output_type = constants.OutputType.FILE
+
+            await input_file.download_to_memory(out=output_bytes)
+
+            if input_file_name is not None:
+                output_bytes.name = input_file_name
+            else:
+                input_file_extension = os.path.splitext(input_file_url or '')[1]
+
+                output_bytes.name = f'video{input_file_extension}'
         elif isinstance(attachment, telegram.Sticker):
             with io.BytesIO() as input_bytes:
                 await input_file.download_to_memory(out=input_bytes)
@@ -432,6 +446,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
             await bot.send_document(
                 chat_id,
                 output_bytes,
+                disable_content_type_detection=should_skip_conversion,
                 reply_to_message_id=message_id,
                 read_timeout=20,
                 write_timeout=None
@@ -557,7 +572,10 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            await telegram_utils.send_rounded_video(bot, chat_id, message_id, output_bytes)
+            button = telegram.InlineKeyboardButton('File', callback_data=json.dumps({'output_type': constants.OutputType.FILE}))
+            reply_markup = telegram.InlineKeyboardMarkup([[button]])
+
+            await telegram_utils.send_rounded_video(bot, chat_id, message_id, output_bytes, reply_markup)
 
             return
 
@@ -698,8 +716,6 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     if callback_query is None:
         return
 
-    await callback_query.answer('Converting…')
-
     raw_callback_data = callback_query.data
 
     if raw_callback_data is None:
@@ -710,8 +726,32 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     if callback_data is None:
         return
 
+    output_type = callback_data.get('output_type')
+
+    if output_type == constants.OutputType.FILE:
+        await callback_query.answer('Sending the file…')
+    else:
+        await callback_query.answer('Converting…')
+
     async with worker_semaphore:
-        await convert_to_rounded_video(update, context)
+        if output_type == constants.OutputType.FILE:
+            await send_plain_file(context, callback_query)
+        else:
+            await convert_to_rounded_video(update, context)
+
+
+async def send_plain_file(context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
+    message = callback_query.message
+
+    if not isinstance(message, telegram.Message):
+        return
+
+    replied_message = message.reply_to_message
+
+    if replied_message is None:
+        return
+
+    await convert_file(replied_message, context)
 
 
 async def convert_to_rounded_video(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
