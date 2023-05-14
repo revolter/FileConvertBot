@@ -391,7 +391,7 @@ invoke = ["invoke (>=1.3)"]
 
 [[package]]
 name = "pdf2image"
-version = "1.15.1"
+version = "1.16.3"
 description = "A wrapper around the pdftoppm and pdftocairo command line tools to convert PDF to a PIL Image list."
 category = "main"
 optional = false
