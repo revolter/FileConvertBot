@@ -28,14 +28,11 @@ def get_current_datetime() -> str:
     return datetime.datetime.now().strftime(constants.GENERIC_DATE_TIME_FORMAT)
 
 
-class BaseModel(peewee.Model):
+class BaseModel(database.Model):  # type: ignore
     rowid = playhouse.sqlite_ext.RowIDField()
 
     created_at = peewee.DateTimeField(default=get_current_datetime)
     updated_at = peewee.DateTimeField()
-
-    class Meta:
-        database = database
 
 
 class User(BaseModel):
