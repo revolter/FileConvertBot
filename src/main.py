@@ -84,7 +84,7 @@ def restart_command_handler(update: telegram.Update, context: telegram.ext.Callb
 
     bot = context.bot
 
-    if not utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     bot.send_message(message.chat_id, 'Restarting...')
@@ -102,7 +102,7 @@ def logs_command_handler(update: telegram.Update, context: telegram.ext.Callback
 
     chat_id = message.chat_id
 
-    if not utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     try:
@@ -121,7 +121,7 @@ def users_command_handler(update: telegram.Update, context: telegram.ext.Callbac
 
     chat_id = message.chat_id
 
-    if not utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     args = context.args or []
@@ -146,7 +146,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
     if message is None:
         return
 
-    if cli_args.debug and not utils.check_admin(bot, message, ADMIN_USER_ID):
+    if cli_args.debug and not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     message_id = message.message_id
@@ -181,7 +181,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
     if file_size is None:
         return
 
-    if not utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
+    if not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
         return
 
     user = message.from_user
@@ -221,7 +221,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
             mp3_bytes = utils.convert(output_type, input_audio_url=input_file_url)
 
-            if not utils.ensure_valid_converted_file(
+            if not telegram_utils.ensure_valid_converted_file(
                 file_bytes=mp3_bytes,
                 update=update,
                 context=context
@@ -268,7 +268,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
                         mp4_bytes = utils.convert(output_type, input_video_url=input_file_url)
 
-                        if not utils.ensure_valid_converted_file(
+                        if not telegram_utils.ensure_valid_converted_file(
                             file_bytes=mp4_bytes,
                             update=update,
                             context=context
@@ -294,7 +294,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
                             opus_bytes = utils.convert(output_type, input_audio_url=input_file_url)
 
-                            if not utils.ensure_valid_converted_file(
+                            if not telegram_utils.ensure_valid_converted_file(
                                 file_bytes=opus_bytes,
                                 update=update,
                                 context=context
@@ -377,7 +377,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
             caption = input_file_name[:telegram.constants.MAX_CAPTION_LENGTH]
 
         if output_type == constants.OutputType.AUDIO:
-            if not utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
             bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VOICE)
@@ -391,16 +391,16 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
             return
         elif output_type == constants.OutputType.VIDEO:
-            if not utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
             bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VIDEO)
 
-            utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
+            telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
 
             return
         elif output_type == constants.OutputType.PHOTO:
-            if not utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_PHOTOSIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_PHOTOSIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
             bot.send_photo(
@@ -420,7 +420,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
             return
         elif output_type == constants.OutputType.FILE:
-            if not utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
             bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_DOCUMENT)
@@ -458,7 +458,7 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
     if chat_type != telegram.Chat.PRIVATE:
         return
 
-    if cli_args.debug and not utils.check_admin(bot, message, ADMIN_USER_ID):
+    if cli_args.debug and not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     message_id = message.message_id
@@ -470,7 +470,7 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
 
     file_size = attachment.file_size
 
-    if file_size is not None and not utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
+    if file_size is not None and not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
         return
 
     user = update.effective_user
@@ -509,7 +509,7 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
 
                     mp4_bytes = utils.convert(output_type, input_video_url=input_file_url)
 
-                    if not utils.ensure_valid_converted_file(
+                    if not telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
                         update=update,
                         context=context
@@ -546,12 +546,12 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.VIDEO_NOTE:
-            if not utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
             bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VIDEO)
 
-            utils.send_video_note(bot, chat_id, message_id, output_bytes)
+            telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
 
             return
 
@@ -576,7 +576,7 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
     chat_type = chat.type
     bot = context.bot
 
-    if cli_args.debug and not utils.check_admin(bot, message, ADMIN_USER_ID):
+    if cli_args.debug and not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     message_id = message.message_id
@@ -646,7 +646,7 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
                 file_size = utils.get_file_size(video_url)
 
             if file_size is not None:
-                if not utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context):
+                if not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context):
                     return
 
         except Exception as error:
@@ -664,7 +664,7 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
 
         mp4_bytes = utils.convert(constants.OutputType.VIDEO, input_video_url=video_url, input_audio_url=audio_url)
 
-        if not utils.ensure_valid_converted_file(
+        if not telegram_utils.ensure_valid_converted_file(
             file_bytes=mp4_bytes,
             update=update,
             context=context
@@ -679,7 +679,7 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
         if caption is not None:
             caption = caption[:telegram.constants.MAX_CAPTION_LENGTH]
 
-        utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
+        telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
 
 
 def message_answer_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
@@ -725,7 +725,7 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
 
     file_size = attachment.file_size
 
-    if file_size is not None and not utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
+    if file_size is not None and not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
         return
 
     attachment_file_id = attachment.file_id
@@ -768,7 +768,7 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
 
                     mp4_bytes = utils.convert(output_type, input_video_url=input_file_url)
 
-                    if not utils.ensure_valid_converted_file(
+                    if not telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
                         update=update,
                         context=context
@@ -810,14 +810,14 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.VIDEO_NOTE:
-            if not utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 callback_query.answer()
 
                 return
 
             bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VIDEO)
 
-            utils.send_video_note(bot, chat_id, message_id, output_bytes)
+            telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
 
             callback_query.answer()
 
