@@ -182,20 +182,18 @@ python-versions = ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*"
 
 [[package]]
 name = "fabric"
-version = "2.7.1"
+version = "3.0.1"
 description = "High level SSH command execution"
 category = "dev"
 optional = false
 python-versions = "*"
 
 [package.dependencies]
-invoke = ">=1.3,<2.0"
+invoke = ">=2.0"
 paramiko = ">=2.4"
-pathlib2 = "*"
 
 [package.extras]
-pytest = ["mock (>=2.0.0,<3.0)", "pytest (>=3.2.5,<4.0)"]
-testing = ["mock (>=2.0.0,<3.0)"]
+pytest = ["pytest (>=7)"]
 
 [[package]]
 name = "ffmpeg-python"
@@ -270,11 +268,11 @@ twine = ">=1.15"
 
 [[package]]
 name = "invoke"
-version = "1.7.3"
+version = "2.0.1"
 description = "Pythonic task execution"
 category = "dev"
 optional = false
-python-versions = "*"
+python-versions = ">=3.6"
 
 [[package]]
 name = "jeepney"
@@ -392,17 +390,6 @@ all = ["pyasn1 (>=0.1.7)", "pynacl (>=1.0.1)", "bcrypt (>=3.1.3)", "invoke (>=1.
 ed25519 = ["pynacl (>=1.0.1)", "bcrypt (>=3.1.3)"]
 gssapi = ["pyasn1 (>=0.1.7)", "gssapi (>=1.4.1)", "pywin32 (>=2.1.8)"]
 invoke = ["invoke (>=1.3)"]
-
-[[package]]
-name = "pathlib2"
-version = "2.3.7.post1"
-description = "Object-oriented filesystem paths"
-category = "dev"
-optional = false
-python-versions = "*"
-
-[package.dependencies]
-six = "*"
 
 [[package]]
 name = "pdf2image"
@@ -896,7 +883,7 @@ testing = ["pytest (>=4.6)", "pytest-checkdocs (>=2.4)", "pytest-flake8", "pytes
 [metadata]
 lock-version = "1.1"
 python-versions = "^3.8"
-content-hash = "79e9863af846fbecde044351612b75e14ebcd41228a9943ca3400e9ecb2c6e68"
+content-hash = "60ffadd14f919cf6b34dee20b68554eef9c3616c6cb002cf0c456e27a49b399d"
 
 [metadata.files]
 alabaster = []
@@ -932,7 +919,6 @@ mypy = []
 mypy-extensions = []
 packaging = []
 paramiko = []
-pathlib2 = []
 pdf2image = []
 peewee = []
 peewee-migrate = []
