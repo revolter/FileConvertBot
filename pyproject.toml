@@ -19,6 +19,7 @@ yt-dlp = "*"
 fabric = "*"
 invocations = "*"
 mypy = "*"
+types-requests = "*"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]
