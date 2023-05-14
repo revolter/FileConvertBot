@@ -5,26 +5,26 @@ import json
 import typing
 
 import telegram.ext
-import telegram.utils.helpers
+import telegram.helpers
 
 import utils
 
 
-def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_id: int) -> bool:
+async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_id: int) -> bool:
     user = message.from_user
 
     if user is None:
         return False
 
     if user.id != admin_user_id:
-        bot.send_message(message.chat_id, 'You are not allowed to use this command')
+        await bot.send_message(message.chat_id, 'You are not allowed to use this command')
 
         return False
 
     return True
 
 
-def ensure_size_under_limit(size: int, limit: int, update: telegram.Update, context: telegram.ext.CallbackContext, file_reference_text='File') -> bool:
+async def ensure_size_under_limit(size: int, limit: int, update: telegram.Update, context: telegram.ext.CallbackContext, file_reference_text='File') -> bool:
     if size <= limit:
         return True
 
@@ -44,7 +44,7 @@ def ensure_size_under_limit(size: int, limit: int, update: telegram.Update, cont
         message_id = message.message_id
         chat_id = chat.id
 
-        context.bot.send_message(
+        await context.bot.send_message(
             chat_id=chat_id,
             text=(
                 f'{file_reference_text} size {utils.get_size_string_from_bytes(size)} '
@@ -57,7 +57,7 @@ def ensure_size_under_limit(size: int, limit: int, update: telegram.Update, cont
     return False
 
 
-def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: telegram.Update, context: telegram.ext.CallbackContext) -> bool:
+async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: telegram.Update, context: telegram.ext.CallbackContext) -> bool:
     if file_bytes is not None:
         return True
 
@@ -77,7 +77,7 @@ def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: tele
         message_id = message.message_id
         chat_id = chat.id
 
-        context.bot.send_message(
+        await context.bot.send_message(
             chat_id=chat_id,
             text='File could not be converted.',
             reply_to_message_id=message_id
@@ -86,33 +86,37 @@ def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: tele
     return False
 
 
-def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], chat_type: str) -> None:
-    reply_markup: typing.Optional[telegram.ReplyMarkup] = None
+async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], chat_type: str) -> None:
+    reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None
 
     if chat_type == telegram.Chat.PRIVATE:
         button = telegram.InlineKeyboardButton('Rounded', callback_data=json.dumps({}))
         reply_markup = telegram.InlineKeyboardMarkup([[button]])
 
-    bot.send_video(
+    await bot.send_video(
         chat_id,
         output_bytes,
         caption=caption,
         supports_streaming=True,
         reply_to_message_id=message_id,
-        reply_markup=reply_markup
+        reply_markup=reply_markup,
+        read_timeout=20,
+        write_timeout=None
     )
 
 
-def send_video_note(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO) -> None:
-    bot.send_video_note(
+async def send_video_note(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO) -> None:
+    await bot.send_video_note(
         chat_id,
         output_bytes,
-        reply_to_message_id=message_id
+        reply_to_message_id=message_id,
+        read_timeout=20,
+        write_timeout=None
     )
 
 
 def escape_v2_markdown_text(text: str, entity_type: typing.Optional[str] = None) -> str:
-    return telegram.utils.helpers.escape_markdown(
+    return telegram.helpers.escape_markdown(
         text=text,
         version=2,
         entity_type=entity_type
