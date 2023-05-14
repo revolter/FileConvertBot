@@ -410,19 +410,15 @@ python-versions = "*"
 
 [[package]]
 name = "peewee-migrate"
-version = "1.4.7"
-description = "A simple migration engine for Peewee ORM"
+version = "1.7.1"
+description = "Support for migrations in Peewee ORM"
 category = "main"
 optional = false
-python-versions = ">=3.7"
+python-versions = ">=3.8,<4.0"
 
 [package.dependencies]
-click = ">=6.7"
-peewee = ">=3.3.3"
-
-[package.extras]
-build = ["bump2version", "wheel"]
-tests = ["pytest", "pytest-mypy", "psycopg2-binary"]
+click = "*"
+peewee = ">=3,<4"
 
 [[package]]
 name = "pillow"
