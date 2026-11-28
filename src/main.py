@@ -897,11 +897,6 @@ def main() -> None:
                 cert = webhook['Cert']
                 url = webhook['Url'] + BOT_TOKEN
 
-                if cli_args.set_webhook:
-                    logger.info('Updated webhook')
-                else:
-                    setattr(updater.bot, 'set_webhook', (lambda *args, **kwargs: False))
-
                 updater.start_webhook(
                     listen='0.0.0.0',
                     port=port,
@@ -931,7 +926,6 @@ if __name__ == '__main__':
     parser.add_argument('-d', '--debug', action='store_true')
 
     parser.add_argument('-p', '--polling', action='store_true')
-    parser.add_argument('-sw', '--set-webhook', action='store_true')
     parser.add_argument('-s', '--server', action='store_true')
 
     cli_args = parser.parse_args()
