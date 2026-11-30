@@ -646,7 +646,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Ca
             await bot.send_message(
                 chat_id,
                 'No video found on this link.',
-                disable_web_page_preview=True,
+                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
                 reply_to_message_id=message_id
             )
 
