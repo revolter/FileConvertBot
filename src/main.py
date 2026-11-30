@@ -893,7 +893,7 @@ def main() -> None:
 
     logger.info('Bot started. Press Ctrl-C to stop.')
 
-    updater.bot.send_message(ADMIN_USER_ID, 'Bot has been restarted')
+    updater.bot.send_message(ADMIN_USER_ID, 'Bot has started')
     updater.idle()
 
 
