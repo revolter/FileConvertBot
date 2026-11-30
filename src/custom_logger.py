@@ -6,7 +6,7 @@ import constants
 class LoggerFilter(logging.Filter):
     def __init__(self, level: int, name='') -> None:
         super().__init__(name=name)
-        
+
         self.level = level
 
     def filter(self, log_record: logging.LogRecord) -> bool:

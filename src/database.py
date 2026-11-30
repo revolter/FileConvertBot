@@ -28,14 +28,11 @@ def get_current_datetime() -> str:
     return datetime.datetime.now().strftime(constants.GENERIC_DATE_TIME_FORMAT)
 
 
-class BaseModel(peewee.Model):
+class BaseModel(database.Model):  # type: ignore
     rowid = playhouse.sqlite_ext.RowIDField()
 
     created_at = peewee.DateTimeField(default=get_current_datetime)
     updated_at = peewee.DateTimeField()
-
-    class Meta:
-        database = database
 
 
 class User(BaseModel):
@@ -78,21 +75,22 @@ class User(BaseModel):
 
         return f'{time_ago} ago'
 
+    def save(self, force_insert=False, only=None):
+        self.updated_at = get_current_datetime()
+
+        super().save(
+            force_insert=force_insert,
+            only=only
+        )
+
     @classmethod
     def create_or_update_user(cls, id: int, username: typing.Optional[str]) -> typing.Optional[User]:
-        current_date_time = get_current_datetime()
-
         try:
-            defaults = {
-                'telegram_username': username,
-
-                'updated_at': current_date_time
-            }
-
-            (db_user, is_created) = cls.get_or_create(telegram_id=id, defaults=defaults)
+            (db_user, is_created) = cls.get_or_create(telegram_id=id, defaults={
+                'telegram_username': username
+            })
 
             db_user.telegram_username = username
-            db_user.updated_at = current_date_time
 
             db_user.save()
 
