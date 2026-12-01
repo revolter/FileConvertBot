@@ -859,7 +859,7 @@ def main() -> None:
     if cli_args.debug:
         logger.info('Started polling')
 
-        updater.start_polling(timeout=0.01)
+        updater.start_polling()
     else:
         dispatcher.add_error_handler(error_handler)
 
