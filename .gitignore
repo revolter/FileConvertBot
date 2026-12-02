@@ -390,3 +390,6 @@ cache.sqlite
 
 # databases
 file_convert.sqlite
+
+# PyCharm
+.idea/misc.xml
