@@ -24,7 +24,7 @@ async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_i
     return True
 
 
-async def ensure_size_under_limit(size: int, limit: int, update: telegram.Update, context: telegram.ext.CallbackContext, file_reference_text='File') -> bool:
+async def ensure_size_under_limit(size: int, limit: int, update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, file_reference_text='File') -> bool:
     if size <= limit:
         return True
 
@@ -57,7 +57,7 @@ async def ensure_size_under_limit(size: int, limit: int, update: telegram.Update
     return False
 
 
-async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: telegram.Update, context: telegram.ext.CallbackContext) -> bool:
+async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> bool:
     if file_bytes is not None:
         return True
 

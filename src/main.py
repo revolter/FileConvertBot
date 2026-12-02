@@ -55,7 +55,7 @@ async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
         )
 
 
-async def start_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def start_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -74,7 +74,7 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
     await bot.send_message(chat_id, 'Send me a file to try to convert it to something better.')
 
 
-async def logs_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def logs_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -93,7 +93,7 @@ async def logs_command_handler(update: telegram.Update, context: telegram.ext.Ca
         await bot.send_message(chat_id, 'Log is empty')
 
 
-async def users_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def users_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -115,7 +115,7 @@ async def users_command_handler(update: telegram.Update, context: telegram.ext.C
     )
 
 
-async def message_file_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_file_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     chat = update.effective_chat
 
@@ -431,7 +431,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Ca
         )
 
 
-async def message_video_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_video_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
 
     if message is None:
@@ -552,7 +552,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
     )
 
 
-async def message_text_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_text_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
 
     if message is None:
@@ -672,7 +672,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Ca
         await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
 
 
-async def message_answer_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_answer_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     callback_query = update.callback_query
 
     if callback_query is None:
@@ -823,14 +823,14 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     await callback_query.answer()
 
 
-async def error_handler(update: object, context: telegram.ext.CallbackContext) -> None:
+async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     update_str = update.to_dict() if isinstance(update, telegram.Update) else str(update)
 
     logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
 
 
-def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.CallbackContext], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.CallbackContext], typing.Awaitable[None]]:
-    async def limited_callback(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]:
+    async def limited_callback(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
         async with worker_semaphore:
             await callback(update, context)
 
