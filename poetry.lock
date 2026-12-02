@@ -882,8 +882,8 @@ testing = ["pytest (>=4.6)", "pytest-checkdocs (>=2.4)", "pytest-flake8", "pytes
 
 [metadata]
 lock-version = "1.1"
-python-versions = "^3.8"
-content-hash = "60ffadd14f919cf6b34dee20b68554eef9c3616c6cb002cf0c456e27a49b399d"
+python-versions = "^3.9"
+content-hash = "d5afb1ccec0cca2ce1236b47666b8ebb8a9d23ad76a974ca52101d3b481e8c06"
 
 [metadata.files]
 alabaster = []
