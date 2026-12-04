@@ -3,6 +3,7 @@
 import logging
 import typing
 
+import pdf2image
 import ffmpeg
 
 import constants
@@ -96,6 +97,18 @@ def convert(output_type: str, input_video_url: typing.Optional[str] = None, inpu
             )[0]
     except ffmpeg.Error as error:
         logger.error(f'ffmpeg error: {error}')
+
+    return None
+
+
+def get_pdf_page_render_size(pdf_bytes: bytes) -> typing.Optional[int]:
+    info = pdf2image.pdfinfo_from_bytes(pdf_bytes)
+    width, _, height = info['Page size'].split()[:3]
+
+    longest_side = max(float(width), float(height)) / constants.PDF_POINTS_PER_INCH * constants.PDF_RENDER_DPI
+
+    if longest_side > constants.MAX_PDF_PAGE_SIZE:
+        return constants.MAX_PDF_PAGE_SIZE
 
     return None
 
