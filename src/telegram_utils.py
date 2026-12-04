@@ -86,6 +86,17 @@ async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update
     return False
 
 
+async def send_voice(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str]) -> None:
+    await bot.send_voice(
+        chat_id,
+        output_bytes,
+        caption=caption,
+        reply_to_message_id=message_id,
+        read_timeout=20,
+        write_timeout=None
+    )
+
+
 async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], chat_type: str) -> None:
     reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None
 
