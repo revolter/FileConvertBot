@@ -86,6 +86,21 @@ async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update
     return False
 
 
+async def send_voice(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str]) -> None:
+    try:
+        await bot.send_voice(
+            chat_id,
+            output_bytes,
+            caption=caption,
+            reply_to_message_id=message_id,
+            read_timeout=20,
+            write_timeout=None
+        )
+    except telegram.error.BadRequest as error:
+        if not await handle_voice_messages_forbidden_error(error, bot, chat_id, message_id):
+            raise
+
+
 async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], chat_type: str) -> None:
     reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None
 
@@ -106,13 +121,34 @@ async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_by
 
 
 async def send_video_note(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO) -> None:
-    await bot.send_video_note(
-        chat_id,
-        output_bytes,
-        reply_to_message_id=message_id,
-        read_timeout=20,
-        write_timeout=None
+    try:
+        await bot.send_video_note(
+            chat_id,
+            output_bytes,
+            reply_to_message_id=message_id,
+            read_timeout=20,
+            write_timeout=None
+        )
+    except telegram.error.BadRequest as error:
+        if not await handle_voice_messages_forbidden_error(error, bot, chat_id, message_id):
+            raise
+
+
+async def handle_voice_messages_forbidden_error(error: telegram.error.BadRequest, bot: telegram.Bot, chat_id: int, message_id: int) -> bool:
+    if 'voice_messages_forbidden' not in error.message.lower():
+        return False
+
+    await bot.send_message(
+        chat_id=chat_id,
+        text=(
+            'Voice messages are disabled in your privacy settings, so the converted file can\'t be sent. '
+            'Add this bot under "Always allow" in Settings > Privacy and Security > Voice Messages, '
+            'then send the file again.'
+        ),
+        reply_to_message_id=message_id
     )
+
+    return True
 
 
 def escape_v2_markdown_text(text: str, entity_type: typing.Optional[str] = None) -> str:

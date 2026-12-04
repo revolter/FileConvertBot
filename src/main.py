@@ -374,14 +374,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VOICE)
 
-            await bot.send_voice(
-                chat_id,
-                output_bytes,
-                caption=caption,
-                reply_to_message_id=message_id,
-                read_timeout=20,
-                write_timeout=None
-            )
+            await telegram_utils.send_voice(bot, chat_id, message_id, output_bytes, caption)
 
             return
         elif output_type == constants.OutputType.VIDEO:
