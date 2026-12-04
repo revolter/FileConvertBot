@@ -306,6 +306,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
                     images = await asyncio.to_thread(
                         pdf2image.convert_from_bytes,
                         input_bytes.read(),
+                        dpi=constants.PDF_RENDER_DPI,
                         first_page=1,
                         last_page=1
                     )

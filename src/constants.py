@@ -12,6 +12,8 @@ EPOCH_DATE = datetime.datetime(1970, 1, 1)
 MAX_VIDEO_NOTE_LENGTH = 60
 MAX_VIDEO_NOTE_SIZE = 638
 
+PDF_RENDER_DPI = 200
+
 AUDIO_CODEC_NAMES = ['aac', 'mp3']
 
 VIDEO_CODEC_NAMES = ['h264', 'hevc', 'mpeg4', 'vp6', 'vp8']
