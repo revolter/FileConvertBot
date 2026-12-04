@@ -35,6 +35,7 @@ def convert(output_type: str, input_video_url: typing.Optional[str] = None, inpu
                 ffmpeg
                     .input(input_audio_url)
                     .output('pipe:', format='opus', strict='-2')
+                    .global_args('-nostdin')
                     .run(capture_stdout=True)
             )[0]
         elif output_type == constants.OutputType.VIDEO:
@@ -43,6 +44,7 @@ def convert(output_type: str, input_video_url: typing.Optional[str] = None, inpu
                     ffmpeg
                         .input(input_video_url)
                         .output('pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+                        .global_args('-nostdin')
                         .run(capture_stdout=True)
                 )[0]
             else:
@@ -52,6 +54,7 @@ def convert(output_type: str, input_video_url: typing.Optional[str] = None, inpu
                 return (
                     ffmpeg
                         .output(input_video, input_audio, 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+                        .global_args('-nostdin')
                         .run(capture_stdout=True)
                 )[0]
         elif output_type == constants.OutputType.VIDEO_NOTE:
@@ -87,12 +90,13 @@ def convert(output_type: str, input_video_url: typing.Optional[str] = None, inpu
                 ffmpeg_joined = ffmpeg.concat(ffmpeg_input_video, v=1).node
                 ffmpeg_output = ffmpeg.output(ffmpeg_joined[0], 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
 
-            return ffmpeg_output.run(capture_stdout=True)[0]
+            return ffmpeg_output.run(capture_stdout=True, cmd=['ffmpeg', '-nostdin'])[0]
         elif output_type == constants.OutputType.FILE:
             return (
                 ffmpeg
                     .input(input_audio_url)
                     .output('pipe:', format='mp3', strict='-2')
+                    .global_args('-nostdin')
                     .run(capture_stdout=True)
             )[0]
     except ffmpeg.Error as error:
