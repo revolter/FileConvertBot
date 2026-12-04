@@ -17,6 +17,7 @@ def configure_root_logger() -> None:
     logger = logging.getLogger()
 
     logging.basicConfig(format=constants.LOGS_FORMAT, level=logging.INFO)
+    logging.getLogger('httpx').setLevel(logging.WARNING)
 
     error_logging_handler = logging.FileHandler('errors.log')
     error_logging_handler.setFormatter(logging.Formatter(constants.LOGS_FORMAT))

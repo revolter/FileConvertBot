@@ -2,18 +2,20 @@
 # -*- coding: utf-8 -*-
 
 import argparse
+import asyncio
 import configparser
 import io
 import json
 import logging
 import os
 import sys
+import typing
 
 import ffmpeg
 import pdf2image
 import PIL
 import telegram.ext
-import telegram.utils.helpers
+import telegram.helpers
 import telegram_utils
 import yt_dlp as youtube_dl
 
@@ -31,27 +33,29 @@ BOT_TOKEN: str
 
 ADMIN_USER_ID: int
 
-updater: telegram.ext.Updater
+application: telegram.ext.Application
+
+worker_semaphore: asyncio.Semaphore
 
 
-def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
+async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
     db_user = database.User.create_or_update_user(user.id, user.username)
 
     if db_user:
         prefix = 'New user:'
 
-        bot.send_message(
+        await bot.send_message(
             chat_id=ADMIN_USER_ID,
             text=(
                 f'{telegram_utils.escape_v2_markdown_text(prefix)} '
                 f'{db_user.get_markdown_description()}'
             ),
-            parse_mode=telegram.ParseMode.MARKDOWN_V2,
+            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2,
             disable_notification=True
         )
 
 
-def start_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def start_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -65,12 +69,12 @@ def start_command_handler(update: telegram.Update, context: telegram.ext.Callbac
     if user is None:
         return
 
-    create_or_update_user(bot, user)
+    await create_or_update_user(bot, user)
 
-    bot.send_message(chat_id, 'Send me a file to try to convert it to something better.')
+    await bot.send_message(chat_id, 'Send me a file to try to convert it to something better.')
 
 
-def logs_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def logs_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -80,16 +84,16 @@ def logs_command_handler(update: telegram.Update, context: telegram.ext.Callback
 
     chat_id = message.chat_id
 
-    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     try:
-        bot.send_document(chat_id, open('errors.log', 'rb'))
-    except telegram.TelegramError:
-        bot.send_message(chat_id, 'Log is empty')
+        await bot.send_document(chat_id, open('errors.log', 'rb'), read_timeout=20, write_timeout=None)
+    except telegram.error.TelegramError:
+        await bot.send_message(chat_id, 'Log is empty')
 
 
-def users_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def users_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -99,19 +103,19 @@ def users_command_handler(update: telegram.Update, context: telegram.ext.Callbac
 
     chat_id = message.chat_id
 
-    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     args = context.args or []
 
-    bot.send_message(
+    await bot.send_message(
         chat_id=chat_id,
         text=database.User.get_users_table('updated' in args),
-        parse_mode=telegram.ParseMode.MARKDOWN_V2
+        parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
     )
 
 
-def message_file_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_file_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     chat = update.effective_chat
 
@@ -124,7 +128,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
     if message is None:
         return
 
-    if cli_args.debug and not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     message_id = message.message_id
@@ -136,7 +140,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
     if type(attachment) is list:
         if chat_type == telegram.Chat.PRIVATE:
-            bot.send_message(
+            await bot.send_message(
                 chat_id,
                 'You need to send the image as a file to convert it to a sticker.',
                 reply_to_message_id=message_id
@@ -152,14 +156,14 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
     )):
         return
 
-    message_type = telegram.utils.helpers.effective_message_type(message)
+    message_type = telegram.helpers.effective_message_type(message)
 
     file_size = attachment.file_size
 
     if file_size is None:
         return
 
-    if not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
+    if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, update, context):
         return
 
     user = message.from_user
@@ -174,18 +178,18 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
             input_file_name = attachment.title
 
     if user is not None:
-        create_or_update_user(bot, user)
+        await create_or_update_user(bot, user)
 
     if chat_type == telegram.Chat.PRIVATE:
-        bot.send_chat_action(chat_id, telegram.ChatAction.TYPING)
+        await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
 
-    input_file = bot.get_file(input_file_id)
+    input_file = await bot.get_file(input_file_id)
     input_file_url = input_file.file_path
 
     probe = None
 
     try:
-        probe = ffmpeg.probe(input_file_url)
+        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
     except ffmpeg.Error:
         pass
 
@@ -197,9 +201,9 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
         if message_type == 'voice':
             output_type = constants.OutputType.FILE
 
-            mp3_bytes = utils.convert(output_type, input_audio_url=input_file_url)
+            mp3_bytes = await asyncio.to_thread(utils.convert, output_type, input_audio_url=input_file_url)
 
-            if not telegram_utils.ensure_valid_converted_file(
+            if not await telegram_utils.ensure_valid_converted_file(
                 file_bytes=mp3_bytes,
                 update=update,
                 context=context
@@ -212,13 +216,13 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
             output_bytes.name = 'voice.mp3'
         elif message_type == 'sticker':
             with io.BytesIO() as input_bytes:
-                input_file.download(out=input_bytes)
+                await input_file.download_to_memory(out=input_bytes)
 
                 try:
-                    image = PIL.Image.open(input_bytes)
+                    image = await asyncio.to_thread(PIL.Image.open, input_bytes)
 
                     with io.BytesIO() as image_bytes:
-                        image.save(image_bytes, format='PNG')
+                        await asyncio.to_thread(image.save, image_bytes, format='PNG')
 
                         image_bytes.seek(0)
 
@@ -244,9 +248,9 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
                     if codec_name in constants.VIDEO_CODEC_NAMES:
                         output_type = constants.OutputType.VIDEO
 
-                        mp4_bytes = utils.convert(output_type, input_video_url=input_file_url)
+                        mp4_bytes = await asyncio.to_thread(utils.convert, output_type, input_video_url=input_file_url)
 
-                        if not telegram_utils.ensure_valid_converted_file(
+                        if not await telegram_utils.ensure_valid_converted_file(
                             file_bytes=mp4_bytes,
                             update=update,
                             context=context
@@ -270,9 +274,9 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
                         if codec_name in constants.AUDIO_CODEC_NAMES:
                             output_type = constants.OutputType.AUDIO
 
-                            opus_bytes = utils.convert(output_type, input_audio_url=input_file_url)
+                            opus_bytes = await asyncio.to_thread(utils.convert, output_type, input_audio_url=input_file_url)
 
-                            if not telegram_utils.ensure_valid_converted_file(
+                            if not await telegram_utils.ensure_valid_converted_file(
                                 file_bytes=opus_bytes,
                                 update=update,
                                 context=context
@@ -284,7 +288,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
                             break
                         elif codec_name == 'opus':
-                            input_file.download(out=output_bytes)
+                            await input_file.download_to_memory(out=output_bytes)
 
                             output_type = constants.OutputType.AUDIO
 
@@ -294,16 +298,16 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
         if output_type == constants.OutputType.NONE:
             with io.BytesIO() as input_bytes:
-                input_file.download(out=input_bytes)
+                await input_file.download_to_memory(out=input_bytes)
 
                 input_bytes.seek(0)
 
                 try:
-                    images = pdf2image.convert_from_bytes(input_bytes.read())
+                    images = await asyncio.to_thread(pdf2image.convert_from_bytes, input_bytes.read())
                     image = images[0]
 
                     with io.BytesIO() as image_bytes:
-                        image.save(image_bytes, format='PNG')
+                        await asyncio.to_thread(image.save, image_bytes, format='PNG')
 
                         image_bytes.seek(0)
 
@@ -315,10 +319,10 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
 
                 if output_type == constants.OutputType.NONE:
                     try:
-                        image = PIL.Image.open(input_bytes)
+                        image = await asyncio.to_thread(PIL.Image.open, input_bytes)
 
                         with io.BytesIO() as image_bytes:
-                            image.save(image_bytes, format='WEBP')
+                            await asyncio.to_thread(image.save, image_bytes, format='WEBP')
 
                             image_bytes.seek(0)
 
@@ -339,7 +343,7 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
                         if extension is not None:
                             invalid_format = extension[1:]
 
-                bot.send_message(
+                await bot.send_message(
                     chat_id=chat_id,
                     text=f'File type "{invalid_format}" is not yet supported.',
                     reply_to_message_id=message_id
@@ -352,74 +356,82 @@ def message_file_handler(update: telegram.Update, context: telegram.ext.Callback
         output_file_size = output_bytes.getbuffer().nbytes
 
         if caption is None and input_file_name is not None:
-            caption = input_file_name[:telegram.constants.MAX_CAPTION_LENGTH]
+            caption = input_file_name[:telegram.constants.MessageLimit.CAPTION_LENGTH]
 
         if output_type == constants.OutputType.AUDIO:
-            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
-            bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VOICE)
+            await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VOICE)
 
-            bot.send_voice(
+            await bot.send_voice(
                 chat_id,
                 output_bytes,
                 caption=caption,
-                reply_to_message_id=message_id
+                reply_to_message_id=message_id,
+                read_timeout=20,
+                write_timeout=None
             )
 
             return
         elif output_type == constants.OutputType.VIDEO:
-            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
-            bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VIDEO)
+            await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
+            await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
 
             return
         elif output_type == constants.OutputType.PHOTO:
-            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_PHOTOSIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.PHOTOSIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
-            bot.send_photo(
+            await bot.send_photo(
                 chat_id,
                 output_bytes,
                 caption=caption,
-                reply_to_message_id=message_id
+                reply_to_message_id=message_id,
+                read_timeout=20,
+                write_timeout=None
             )
 
             return
         elif output_type == constants.OutputType.STICKER:
-            bot.send_sticker(
+            await bot.send_sticker(
                 chat_id,
                 output_bytes,
-                reply_to_message_id=message_id
+                reply_to_message_id=message_id,
+                read_timeout=20,
+                write_timeout=None
             )
 
             return
         elif output_type == constants.OutputType.FILE:
-            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
-            bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_DOCUMENT)
+            await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_DOCUMENT)
 
-            bot.send_document(
+            await bot.send_document(
                 chat_id,
                 output_bytes,
-                reply_to_message_id=message_id
+                reply_to_message_id=message_id,
+                read_timeout=20,
+                write_timeout=None
             )
 
             return
 
     if chat_type == telegram.Chat.PRIVATE:
-        bot.send_message(
+        await bot.send_message(
             chat_id,
             'File type is not yet supported.',
             reply_to_message_id=message_id
         )
 
 
-def message_video_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_video_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
 
     if message is None:
@@ -436,7 +448,7 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
     if chat_type != telegram.Chat.PRIVATE:
         return
 
-    if cli_args.debug and not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     message_id = message.message_id
@@ -448,7 +460,7 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
 
     file_size = attachment.file_size
 
-    if file_size is not None and not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
+    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, update, context):
         return
 
     user = update.effective_user
@@ -456,17 +468,17 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
     input_file_id = attachment.file_id
 
     if user is not None:
-        create_or_update_user(bot, user)
+        await create_or_update_user(bot, user)
 
-    bot.send_chat_action(chat_id, telegram.ChatAction.TYPING)
+    await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
 
-    input_file = bot.get_file(input_file_id)
+    input_file = await bot.get_file(input_file_id)
     input_file_url = input_file.file_path
 
     probe = None
 
     try:
-        probe = ffmpeg.probe(input_file_url)
+        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
     except ffmpeg.Error:
         pass
 
@@ -485,9 +497,9 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.VIDEO_NOTE
 
-                    mp4_bytes = utils.convert(output_type, input_video_url=input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert, output_type, input_video_url=input_file_url)
 
-                    if not telegram_utils.ensure_valid_converted_file(
+                    if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
                         update=update,
                         context=context
@@ -511,7 +523,7 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
                     if extension is not None:
                         invalid_format = extension[1:]
 
-            bot.send_message(
+            await bot.send_message(
                 chat_id=chat_id,
                 text=f'File type "{invalid_format}" is not yet supported.',
                 reply_to_message_id=message_id
@@ -524,23 +536,23 @@ def message_video_handler(update: telegram.Update, context: telegram.ext.Callbac
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.VIDEO_NOTE:
-            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
                 return
 
-            bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VIDEO)
+            await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
+            await telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
 
             return
 
-    bot.send_message(
+    await bot.send_message(
         chat_id,
         'File type is not yet supported.',
         reply_to_message_id=message_id
     )
 
 
-def message_text_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_text_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
 
     if message is None:
@@ -554,7 +566,7 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
     chat_type = chat.type
     bot = context.bot
 
-    if cli_args.debug and not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     message_id = message.message_id
@@ -563,7 +575,7 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
     entities = message.parse_entities()
 
     if user is not None:
-        create_or_update_user(bot, user)
+        await create_or_update_user(bot, user)
 
     valid_entities = {
         entity: text for entity, text in entities.items() if entity.type in [telegram.MessageEntity.URL, telegram.MessageEntity.TEXT_LINK]
@@ -590,7 +602,7 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
             }
 
             with youtube_dl.YoutubeDL(yt_dl_options) as yt_dl:
-                video_info = yt_dl.extract_info(input_link, download=False)
+                video_info = await asyncio.to_thread(yt_dl.extract_info, input_link, download=False)
 
             if 'entries' in video_info:
                 video = video_info['entries'][0]
@@ -616,33 +628,33 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
                 video_url = video_data['url']
 
                 if file_size is None:
-                    file_size = utils.get_file_size(video_url)
+                    file_size = await asyncio.to_thread(utils.get_file_size, video_url)
 
                 audio_url = audio_data['url']
             elif 'url' in video:
                 video_url = video['url']
-                file_size = utils.get_file_size(video_url)
+                file_size = await asyncio.to_thread(utils.get_file_size, video_url)
 
             if file_size is not None:
-                if not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context):
+                if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context):
                     return
 
         except Exception as error:
             logger.error(f'youtube-dl error: {error}')
 
         if chat_type == telegram.Chat.PRIVATE and (caption is None or video_url is None):
-            bot.send_message(
+            await bot.send_message(
                 chat_id,
                 'No video found on this link.',
-                disable_web_page_preview=True,
+                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
                 reply_to_message_id=message_id
             )
 
             return
 
-        mp4_bytes = utils.convert(constants.OutputType.VIDEO, input_video_url=video_url, input_audio_url=audio_url)
+        mp4_bytes = await asyncio.to_thread(utils.convert, constants.OutputType.VIDEO, input_video_url=video_url, input_audio_url=audio_url)
 
-        if not telegram_utils.ensure_valid_converted_file(
+        if not await telegram_utils.ensure_valid_converted_file(
             file_bytes=mp4_bytes,
             update=update,
             context=context
@@ -655,12 +667,12 @@ def message_text_handler(update: telegram.Update, context: telegram.ext.Callback
         output_bytes.seek(0)
 
         if caption is not None:
-            caption = caption[:telegram.constants.MAX_CAPTION_LENGTH]
+            caption = caption[:telegram.constants.MessageLimit.CAPTION_LENGTH]
 
-        telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
+        await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
 
 
-def message_answer_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_answer_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     callback_query = update.callback_query
 
     if callback_query is None:
@@ -669,14 +681,14 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
     raw_callback_data = callback_query.data
 
     if raw_callback_data is None:
-        callback_query.answer()
+        await callback_query.answer()
 
         return
 
     callback_data = json.loads(raw_callback_data)
 
     if callback_data is None:
-        callback_query.answer()
+        await callback_query.answer()
 
         return
 
@@ -703,7 +715,7 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
 
     file_size = attachment.file_size
 
-    if file_size is not None and not telegram_utils.ensure_size_under_limit(file_size, telegram.constants.MAX_FILESIZE_DOWNLOAD, update, context):
+    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, update, context):
         return
 
     attachment_file_id = attachment.file_id
@@ -714,18 +726,18 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
     user = update.effective_user
 
     if user is not None:
-        create_or_update_user(bot, user)
+        await create_or_update_user(bot, user)
 
     if chat_type == telegram.Chat.PRIVATE:
-        bot.send_chat_action(chat_id, telegram.ChatAction.TYPING)
+        await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
 
-    input_file = bot.get_file(attachment_file_id)
+    input_file = await bot.get_file(attachment_file_id)
     input_file_url = input_file.file_path
 
     probe = None
 
     try:
-        probe = ffmpeg.probe(input_file_url)
+        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
     except ffmpeg.Error:
         pass
 
@@ -744,14 +756,14 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.VIDEO_NOTE
 
-                    mp4_bytes = utils.convert(output_type, input_video_url=input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert, output_type, input_video_url=input_file_url)
 
-                    if not telegram_utils.ensure_valid_converted_file(
+                    if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
                         update=update,
                         context=context
                     ):
-                        callback_query.answer()
+                        await callback_query.answer()
 
                         return
 
@@ -773,13 +785,13 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
                         if extension is not None:
                             invalid_format = extension[1:]
 
-                bot.send_message(
+                await bot.send_message(
                     chat_id=chat_id,
                     text=f'File type "{invalid_format}" is not yet supported.',
                     reply_to_message_id=message_id
                 )
 
-            callback_query.answer()
+            await callback_query.answer()
 
             return
 
@@ -788,80 +800,95 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.VIDEO_NOTE:
-            if not telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.MAX_FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
-                callback_query.answer()
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+                await callback_query.answer()
 
                 return
 
-            bot.send_chat_action(chat_id, telegram.ChatAction.UPLOAD_VIDEO)
+            await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
+            await telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
 
-            callback_query.answer()
+            await callback_query.answer()
 
             return
 
     if chat_type == telegram.Chat.PRIVATE:
-        bot.send_message(
+        await bot.send_message(
             chat_id,
             'File type is not yet supported.',
             reply_to_message_id=message_id
         )
 
-    callback_query.answer()
+    await callback_query.answer()
 
 
-def error_handler(update: object, context: telegram.ext.CallbackContext) -> None:
+async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     update_str = update.to_dict() if isinstance(update, telegram.Update) else str(update)
 
     logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
 
 
+def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]:
+    async def limited_callback(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+        async with worker_semaphore:
+            await callback(update, context)
+
+    return limited_callback
+
+
+async def post_init(application: telegram.ext.Application) -> None:
+    global worker_semaphore
+    worker_semaphore = asyncio.Semaphore(4)
+
+    logger.info('Bot started. Press Ctrl-C to stop.')
+
+    await application.bot.send_message(ADMIN_USER_ID, 'Bot has started')
+
+
 def main() -> None:
     message_file_filters = (
         (
-            telegram.ext.Filters.audio |
-            telegram.ext.Filters.document |
-            telegram.ext.Filters.photo
+            telegram.ext.filters.AUDIO |
+            telegram.ext.filters.Document.ALL |
+            telegram.ext.filters.PHOTO
         ) & (
-            ~ telegram.ext.Filters.animation
+            ~ telegram.ext.filters.ANIMATION
         )
     ) | (
-        telegram.ext.Filters.chat_type.private & (
-            telegram.ext.Filters.voice |
-            telegram.ext.Filters.sticker
+        telegram.ext.filters.ChatType.PRIVATE & (
+            telegram.ext.filters.VOICE |
+            telegram.ext.filters.Sticker.ALL
         )
     )
 
     message_text_filters = (
-        telegram.ext.Filters.chat_type.private & (
-            telegram.ext.Filters.text & (
-                telegram.ext.Filters.entity(telegram.MessageEntity.URL) |
-                telegram.ext.Filters.entity(telegram.MessageEntity.TEXT_LINK)
+        telegram.ext.filters.ChatType.PRIVATE & (
+            telegram.ext.filters.TEXT & (
+                telegram.ext.filters.Entity(telegram.MessageEntity.URL) |
+                telegram.ext.filters.Entity(telegram.MessageEntity.TEXT_LINK)
             )
         )
     )
 
-    video_filter = telegram.ext.Filters.video
+    video_filter = telegram.ext.filters.VIDEO
 
-    dispatcher = updater.dispatcher
+    application.add_handler(telegram.ext.CommandHandler('start', start_command_handler))
 
-    dispatcher.add_handler(telegram.ext.CommandHandler('start', start_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('users', users_command_handler))
 
-    dispatcher.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
-    dispatcher.add_handler(telegram.ext.CommandHandler('users', users_command_handler, pass_args=True))
-
-    dispatcher.add_handler(telegram.ext.MessageHandler(message_file_filters, message_file_handler, run_async=True))
-    dispatcher.add_handler(telegram.ext.MessageHandler(video_filter, message_video_handler, run_async=True))
-    dispatcher.add_handler(telegram.ext.MessageHandler(message_text_filters, message_text_handler, run_async=True))
-    dispatcher.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler, run_async=True))
+    application.add_handler(telegram.ext.MessageHandler(message_file_filters, with_worker_limit(message_file_handler), block=False))
+    application.add_handler(telegram.ext.MessageHandler(video_filter, with_worker_limit(message_video_handler), block=False))
+    application.add_handler(telegram.ext.MessageHandler(message_text_filters, with_worker_limit(message_text_handler), block=False))
+    application.add_handler(telegram.ext.CallbackQueryHandler(with_worker_limit(message_answer_handler), block=False))
 
     if cli_args.debug:
         logger.info('Started polling')
 
-        updater.start_polling(timeout=0.01)
+        application.run_polling()
     else:
-        dispatcher.add_error_handler(error_handler)
+        application.add_error_handler(error_handler)
 
         if cli_args.server and not cli_args.polling:
             logger.info('Started webhook')
@@ -874,7 +901,7 @@ def main() -> None:
                 cert = webhook['Cert']
                 url = webhook['Url'] + BOT_TOKEN
 
-                updater.start_webhook(
+                application.run_webhook(
                     listen='0.0.0.0',
                     port=port,
                     url_path=BOT_TOKEN,
@@ -889,12 +916,7 @@ def main() -> None:
         else:
             logger.info('Started polling')
 
-            updater.start_polling()
-
-    logger.info('Bot started. Press Ctrl-C to stop.')
-
-    updater.bot.send_message(ADMIN_USER_ID, 'Bot has started')
-    updater.idle()
+            application.run_polling()
 
 
 if __name__ == '__main__':
@@ -929,7 +951,13 @@ if __name__ == '__main__':
 
         sys.exit(2)
 
-    updater = telegram.ext.Updater(BOT_TOKEN)
+    application = (
+        telegram.ext.Application.builder()
+        .token(BOT_TOKEN)
+        .connection_pool_size(8)
+        .post_init(post_init)
+        .build()
+    )
 
     try:
         ADMIN_USER_ID = config.getint('Telegram', 'Admin')
