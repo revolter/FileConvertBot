@@ -630,21 +630,20 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
             if 'requested_formats' in video:
                 requested_formats = video['requested_formats']
 
-                video_data = list(filter(lambda requested_format: requested_format['vcodec'] != 'none', requested_formats))[0]
-                audio_data = list(filter(lambda requested_format: requested_format['acodec'] != 'none', requested_formats))[0]
+                video_data = list(filter(lambda requested_format: requested_format.get('vcodec') != 'none', requested_formats))[0]
+                audio_data = list(filter(lambda requested_format: requested_format.get('acodec') != 'none', requested_formats))[0]
 
                 if 'filesize' in video_data:
                     file_size = video_data['filesize']
 
                 video_url = video_data['url']
+                audio_url = audio_data['url']
 
                 if file_size is None:
-                    file_size = await asyncio.to_thread(utils.get_file_size, video_url)
-
-                audio_url = audio_data['url']
+                    file_size = await asyncio.to_thread(utils.get_file_size, video_data)
             elif 'url' in video:
                 video_url = video['url']
-                file_size = await asyncio.to_thread(utils.get_file_size, video_url)
+                file_size = await asyncio.to_thread(utils.get_file_size, video)
 
             if file_size is not None:
                 if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context):
@@ -676,6 +675,11 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
             output_bytes.write(mp4_bytes)
 
         output_bytes.seek(0)
+
+        output_file_size = output_bytes.getbuffer().nbytes
+
+        if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            return
 
         if caption is not None:
             caption = caption[:telegram.constants.MessageLimit.CAPTION_LENGTH]
