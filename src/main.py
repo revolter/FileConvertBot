@@ -681,6 +681,11 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     if callback_query is None:
         return
 
+    async with worker_semaphore:
+        await convert_to_video_note(update, context, callback_query)
+
+
+async def convert_to_video_note(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
     raw_callback_data = callback_query.data
 
     if raw_callback_data is None:
@@ -884,7 +889,7 @@ def main() -> None:
     application.add_handler(telegram.ext.MessageHandler(message_file_filters, with_worker_limit(message_file_handler), block=False))
     application.add_handler(telegram.ext.MessageHandler(video_filter, with_worker_limit(message_video_handler), block=False))
     application.add_handler(telegram.ext.MessageHandler(message_text_filters, with_worker_limit(message_text_handler), block=False))
-    application.add_handler(telegram.ext.CallbackQueryHandler(with_worker_limit(message_answer_handler), block=False))
+    application.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler, block=False))
 
     if cli_args.debug:
         logger.info('Started polling')
