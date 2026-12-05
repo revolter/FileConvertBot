@@ -637,11 +637,10 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
                     file_size = video_data['filesize']
 
                 video_url = video_data['url']
+                audio_url = audio_data['url']
 
                 if file_size is None:
                     file_size = await asyncio.to_thread(utils.get_file_size, video_url)
-
-                audio_url = audio_data['url']
             elif 'url' in video:
                 video_url = video['url']
                 file_size = await asyncio.to_thread(utils.get_file_size, video_url)
