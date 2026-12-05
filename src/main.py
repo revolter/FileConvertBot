@@ -681,7 +681,7 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     if callback_query is None:
         return
 
-    await callback_query.answer()
+    await callback_query.answer('Converting…')
 
     async with worker_semaphore:
         await convert_to_video_note(update, context, callback_query)
