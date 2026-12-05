@@ -11,9 +11,12 @@ import constants
 logger = logging.getLogger(__name__)
 
 
-def get_file_size(video_url: str) -> int:
+def get_file_size(video_url: str) -> typing.Optional[int]:
     info = ffmpeg.probe(video_url, show_entries='format=size')
     size = info.get('format', {}).get('size')
+
+    if size is None:
+        return None
 
     return int(size)
 
