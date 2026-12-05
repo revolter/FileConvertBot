@@ -676,6 +676,11 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
 
         output_bytes.seek(0)
 
+        output_file_size = output_bytes.getbuffer().nbytes
+
+        if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            return
+
         if caption is not None:
             caption = caption[:telegram.constants.MessageLimit.CAPTION_LENGTH]
 
