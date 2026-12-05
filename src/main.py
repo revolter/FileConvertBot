@@ -630,7 +630,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
             if 'requested_formats' in video:
                 requested_formats = video['requested_formats']
 
-                video_data = list(filter(lambda requested_format: requested_format['vcodec'] != 'none', requested_formats))[0]
+                video_data = list(filter(lambda requested_format: requested_format.get('vcodec') != 'none', requested_formats))[0]
                 audio_data = list(filter(lambda requested_format: requested_format.get('acodec') != 'none', requested_formats))[0]
 
                 if 'filesize' in video_data:
