@@ -547,7 +547,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.VIDEO_NOTE:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_VIDEO_NOTE_FILE_SIZE, update, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
@@ -810,7 +810,7 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.VIDEO_NOTE:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_VIDEO_NOTE_FILE_SIZE, update, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
