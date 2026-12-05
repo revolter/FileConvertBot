@@ -323,7 +323,15 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
                         output_bytes.write(image_bytes.read())
 
-                        output_type = constants.OutputType.PHOTO
+                        if utils.fits_photo_limits(image.width, image.height):
+                            output_type = constants.OutputType.PHOTO
+                        else:
+                            output_type = constants.OutputType.FILE
+
+                            if input_file_name is not None:
+                                output_bytes.name = f'{os.path.splitext(input_file_name)[0]}.png'
+                            else:
+                                output_bytes.name = 'page_1.png'
                 except Exception as error:
                     logger.error(f'pdf2image error: {error}')
 
