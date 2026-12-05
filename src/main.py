@@ -681,6 +681,8 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     if callback_query is None:
         return
 
+    await callback_query.answer()
+
     async with worker_semaphore:
         await convert_to_video_note(update, context, callback_query)
 
@@ -689,15 +691,11 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
     raw_callback_data = callback_query.data
 
     if raw_callback_data is None:
-        await callback_query.answer()
-
         return
 
     callback_data = json.loads(raw_callback_data)
 
     if callback_data is None:
-        await callback_query.answer()
-
         return
 
     message = update.effective_message
@@ -771,8 +769,6 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
                         update=update,
                         context=context
                     ):
-                        await callback_query.answer()
-
                         return
 
                     if mp4_bytes is not None:
@@ -799,8 +795,6 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
                     reply_to_message_id=message_id
                 )
 
-            await callback_query.answer()
-
             return
 
         output_bytes.seek(0)
@@ -809,15 +803,11 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
 
         if output_type == constants.OutputType.VIDEO_NOTE:
             if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
-                await callback_query.answer()
-
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
             await telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
-
-            await callback_query.answer()
 
             return
 
@@ -827,8 +817,6 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
             'File type is not yet supported.',
             reply_to_message_id=message_id
         )
-
-    await callback_query.answer()
 
 
 async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
