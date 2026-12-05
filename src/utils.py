@@ -11,8 +11,11 @@ import constants
 logger = logging.getLogger(__name__)
 
 
-def get_file_size(video_url: str) -> typing.Optional[int]:
-    info = ffmpeg.probe(video_url, show_entries='format=size')
+def get_file_size(video_data: typing.Dict[str, typing.Any]) -> typing.Optional[int]:
+    if video_data.get('protocol') in ['m3u8', 'm3u8_native']:
+        return None
+
+    info = ffmpeg.probe(video_data['url'], show_entries='format=size')
     size = info.get('format', {}).get('size')
 
     if size is None:

@@ -640,10 +640,10 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
                 audio_url = audio_data['url']
 
                 if file_size is None:
-                    file_size = await asyncio.to_thread(utils.get_file_size, video_url)
+                    file_size = await asyncio.to_thread(utils.get_file_size, video_data)
             elif 'url' in video:
                 video_url = video['url']
-                file_size = await asyncio.to_thread(utils.get_file_size, video_url)
+                file_size = await asyncio.to_thread(utils.get_file_size, video)
 
             if file_size is not None:
                 if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context):
