@@ -117,6 +117,13 @@ def get_pdf_page_render_size(pdf_bytes: bytes) -> typing.Optional[int]:
     return None
 
 
+def fits_photo_limits(width: int, height: int) -> bool:
+    if width + height > constants.MAX_PHOTO_SIDES_SUM:
+        return False
+
+    return max(width, height) / min(width, height) <= constants.MAX_PHOTO_SIDES_RATIO
+
+
 def get_size_string_from_bytes(bytes_count: int, suffix='B') -> str:
     """
     Partially copied from https://stackoverflow.com/a/1094933/865175.
