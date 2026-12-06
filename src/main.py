@@ -839,6 +839,9 @@ async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAU
 
     logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
 
+    if isinstance(update, telegram.Update):
+        await telegram_utils.send_error_message(update, context)
+
 
 def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]:
     async def limited_callback(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
