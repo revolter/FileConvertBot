@@ -41,18 +41,21 @@ worker_semaphore: asyncio.Semaphore
 async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
     db_user = database.User.create_or_update_user(user.id, user.username)
 
-    if db_user:
+    if db_user is not None:
         prefix = 'New user:'
 
-        await bot.send_message(
-            chat_id=ADMIN_USER_ID,
-            text=(
-                f'{telegram_utils.escape_v2_markdown_text(prefix)} '
-                f'{db_user.get_markdown_description()}'
-            ),
-            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2,
-            disable_notification=True
-        )
+        try:
+            await bot.send_message(
+                chat_id=ADMIN_USER_ID,
+                text=(
+                    f'{telegram_utils.escape_v2_markdown_text(prefix)} '
+                    f'{db_user.get_markdown_description()}'
+                ),
+                parse_mode=telegram.constants.ParseMode.MARKDOWN_V2,
+                disable_notification=True
+            )
+        except telegram.error.TelegramError as error:
+            logger.error(f'Failed to send the new user message: {error}')
 
 
 async def start_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
@@ -836,6 +839,9 @@ async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAU
 
     logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
 
+    if isinstance(update, telegram.Update):
+        await telegram_utils.send_error_message(update, context)
+
 
 def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]:
     async def limited_callback(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
@@ -891,13 +897,13 @@ def main() -> None:
     application.add_handler(telegram.ext.MessageHandler(message_text_filters, with_worker_limit(message_text_handler), block=False))
     application.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler, block=False))
 
+    application.add_error_handler(error_handler)
+
     if cli_args.debug:
         logger.info('Started polling')
 
         application.run_polling()
     else:
-        application.add_error_handler(error_handler)
-
         if cli_args.server and not cli_args.polling:
             logger.info('Started webhook')
 

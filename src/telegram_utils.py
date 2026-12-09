@@ -86,6 +86,35 @@ async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update
     return False
 
 
+async def send_error_message(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    chat = update.effective_chat
+
+    if chat is None:
+        return
+
+    chat_type = chat.type
+
+    if chat_type != telegram.Chat.PRIVATE:
+        return
+
+    message = update.effective_message
+
+    if message is None:
+        return
+
+    message_id = message.message_id
+    chat_id = chat.id
+
+    try:
+        await context.bot.send_message(
+            chat_id=chat_id,
+            text='Something went wrong. Please try again later.',
+            reply_to_message_id=message_id
+        )
+    except telegram.error.TelegramError:
+        pass
+
+
 async def send_voice(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str]) -> None:
     try:
         await bot.send_voice(
