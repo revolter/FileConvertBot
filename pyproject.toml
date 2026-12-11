@@ -1,28 +1,26 @@
-[tool.poetry]
+[project]
 name = "FileConvertBot"
 version = "0.1.0"
 description = ""
-authors = ["Iulian Onofrei <iulian.onofrei@yahoo.com>"]
+authors = [{ name = "Iulian Onofrei", email = "iulian.onofrei@yahoo.com" }]
+requires-python = ">=3.9,<4"
 license = "GNU"
+dependencies = [
+    "ffmpeg-python",
+    "pdf2image",
+    "peewee",
+    "peewee-migrate",
+    "python-telegram-bot[webhooks]",
+    "requests",
+    "yt-dlp",
+]
 
-[tool.poetry.dependencies]
-python = "^3.9"
-ffmpeg-python = "*"
-pdf2image = "*"
-peewee = "*"
-peewee-migrate = "*"
-python-telegram-bot = {extras = ["webhooks"], version = "*"}
-requests = "*"
-yt-dlp = "*"
-
-[tool.poetry.dev-dependencies]
-fabric = "*"
-invocations = "*"
-# https://github.com/fabric/fabric/issues/2263#issuecomment-1532107759
-invoke = "< 2.1.0"
-mypy = "*"
-types-requests = "*"
-
-[build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+[dependency-groups]
+dev = [
+    "fabric",
+    "invocations",
+    # https://github.com/fabric/fabric/issues/2263#issuecomment-1532107759
+    "invoke<2.1.0",
+    "mypy",
+    "types-requests",
+]
