@@ -33,7 +33,8 @@ class GlobalConfig:
     ]
     meta_filenames = [
         'pyproject.toml',
-        'poetry.lock'
+        'uv.lock',
+        '.python-version'
     ]
     source_directories = [
         'migrations'
@@ -93,7 +94,7 @@ def setup(connection: fabric.Connection) -> None:
     execute(connection, f'mkdir -p {GlobalConfig.project_path}/{GlobalConfig.project_name}')
     execute(connection, f'ln -s {GlobalConfig.project_path}/{GlobalConfig.project_name} {GlobalConfig.project_name}')
 
-    execute(connection, 'curl -sSL https://install.python-poetry.org | python -')
+    execute(connection, 'curl -LsSf https://astral.sh/uv/install.sh | sh')
 
 
 @fabric.task(pre=[configure], hosts=[GlobalConfig.host], help={'filename': 'An optional filename to deploy to the server'})
@@ -136,8 +137,8 @@ def deploy(connection: fabric.Connection, filename: typing.Optional[str] = None)
     upload(connection, filename)
 
     with connection.cd(GlobalConfig.project_name):
-        execute(connection, 'eval "$(pyenv init --path)" && poetry install --no-dev', {
-            'PATH': '$HOME/.pyenv/bin:$HOME/.poetry/bin:$PATH'
+        execute(connection, 'uv sync --frozen --no-dev', {
+            'PATH': '$HOME/.local/bin:$PATH'
         })
 
 
