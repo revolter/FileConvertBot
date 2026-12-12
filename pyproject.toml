@@ -21,8 +21,7 @@ dependencies = [
 dev = [
     "fabric",
     "invocations",
-    # https://github.com/fabric/fabric/issues/2263#issuecomment-1532107759
-    "invoke<2.1.0",
+    "invoke",
     "mypy",
     "types-requests",
 ]
