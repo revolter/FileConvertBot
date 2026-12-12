@@ -24,3 +24,6 @@ dev = [
     "mypy",
     "types-requests",
 ]
+
+[tool.uv]
+environments = ["python_version < '3.11'"]
