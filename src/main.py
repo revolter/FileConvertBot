@@ -222,7 +222,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
                 await input_file.download_to_memory(out=input_bytes)
 
                 try:
-                    image = await asyncio.to_thread(PIL.Image.open, input_bytes)
+                    image: PIL.Image.Image = await asyncio.to_thread(PIL.Image.open, input_bytes)
 
                     with io.BytesIO() as image_bytes:
                         await asyncio.to_thread(image.save, image_bytes, format='PNG')
