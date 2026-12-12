@@ -8,7 +8,8 @@ license = "GNU"
 dependencies = [
     "ffmpeg-python",
     "pdf2image",
-    "peewee",
+    # peewee-migrate 1.x, the last version that supports Python 3.10, fails with peewee 4
+    "peewee<4",
     "peewee-migrate",
     "python-telegram-bot[webhooks]",
     "requests",

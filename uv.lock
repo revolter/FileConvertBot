@@ -290,7 +290,7 @@ dev = [
 requires-dist = [
     { name = "ffmpeg-python" },
     { name = "pdf2image" },
-    { name = "peewee" },
+    { name = "peewee", specifier = "<4" },
     { name = "peewee-migrate" },
     { name = "python-telegram-bot", extras = ["webhooks"] },
     { name = "requests" },
@@ -532,9 +532,12 @@ wheels = [
 
 [[package]]
 name = "peewee"
-version = "3.16.2"
+version = "3.19.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a9/50/1dd5ea74c559df4afb8391f8d05f0fec685dbe8effba13bb9072901eb288/peewee-3.16.2.tar.gz", hash = "sha256:10769981198c7311f84a0ca8db892fa213303a8eb1305deb795a71e7bd606a91", size = 2945042, upload-time = "2023-04-21T20:17:51.499Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/88/b0/79462b42e89764998756e0557f2b58a15610a5b4512fbbcccae58fba7237/peewee-3.19.0.tar.gz", hash = "sha256:f88292a6f0d7b906cb26bca9c8599b8f4d8920ebd36124400d0cbaaaf915511f", size = 974035, upload-time = "2026-01-07T17:24:59.597Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1a/41/19c65578ef9a54b3083253c68a607f099642747168fe00f3a2bceb7c3a34/peewee-3.19.0-py3-none-any.whl", hash = "sha256:de220b94766e6008c466e00ce4ba5299b9a832117d9eb36d45d0062f3cfd7417", size = 411885, upload-time = "2026-01-07T17:24:58.33Z" },
+]
 
 [[package]]
 name = "peewee-migrate"
