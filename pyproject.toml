@@ -8,19 +8,24 @@ license = "GNU"
 dependencies = [
     "ffmpeg-python",
     "pdf2image",
-    "peewee",
+    # peewee-migrate 1.x, the last version that supports Python 3.10, fails with peewee 4
+    "peewee<4",
     "peewee-migrate",
+    "pillow",
     "python-telegram-bot[webhooks]",
     "requests",
-    "yt-dlp",
+    # yt-dlp 2026.7.4 and newer log a Python 3.10 deprecation error for every link
+    "yt-dlp[default]<2026.7.4",
 ]
 
 [dependency-groups]
 dev = [
     "fabric",
     "invocations",
-    # https://github.com/fabric/fabric/issues/2263#issuecomment-1532107759
-    "invoke<2.1.0",
+    "invoke",
     "mypy",
     "types-requests",
 ]
+
+[tool.uv]
+environments = ["python_version < '3.11'"]
