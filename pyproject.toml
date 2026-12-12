@@ -11,6 +11,7 @@ dependencies = [
     # peewee-migrate 1.x, the last version that supports Python 3.10, fails with peewee 4
     "peewee<4",
     "peewee-migrate",
+    "pillow",
     "python-telegram-bot[webhooks]",
     "requests",
     # yt-dlp 2026.7.4 and newer log a Python 3.10 deprecation error for every link
