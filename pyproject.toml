@@ -3,7 +3,7 @@ name = "FileConvertBot"
 version = "0.1.0"
 description = ""
 authors = [{ name = "Iulian Onofrei", email = "iulian.onofrei@yahoo.com" }]
-requires-python = ">=3.9,<4"
+requires-python = ">=3.10,<4"
 license = "GNU"
 dependencies = [
     "ffmpeg-python",
