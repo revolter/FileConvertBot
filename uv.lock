@@ -538,15 +538,15 @@ sdist = { url = "https://files.pythonhosted.org/packages/a9/50/1dd5ea74c559df4af
 
 [[package]]
 name = "peewee-migrate"
-version = "1.7.1"
+version = "1.15.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "peewee" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/e9/c764ea7a49dd890dd0f1bc6cf629631adf40e8e655c2140f2830718103b9/peewee_migrate-1.7.1.tar.gz", hash = "sha256:5da16eac512b47a9178dfe7dc100a6aff984fb05deee510c9ff6b981d1ab5402", size = 15205, upload-time = "2023-04-11T12:31:29.945Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/61/3b/3925b1facc447f0162af687ddd5b8fbd25702054cd709ef814acd436fcfe/peewee_migrate-1.15.0.tar.gz", hash = "sha256:0fd9fbc5cb2e6749d88b38c48c4ca24fb4a25368751b9c7a76cc1c78c767cf83", size = 15302, upload-time = "2026-03-12T12:17:07.188Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/03/fa/6e4343182e22d75eb76b7ca983f24fc98c021351d5766434b0c6fd96b410/peewee_migrate-1.7.1-py3-none-any.whl", hash = "sha256:823cb553de8bfc073b33e69a38f740c6a26fca81f08023d4e678edbc96eb0c1f", size = 17240, upload-time = "2023-04-11T12:31:27.106Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/16/6c4e54cb7852fe77a6390f53655c270fed80fd4bd1d57a9094025c0a3b3c/peewee_migrate-1.15.0-py3-none-any.whl", hash = "sha256:c94a27f0c38b9746f2ef7814e40b90128ff921b8b1921fbffec57211f4c1abcc", size = 19023, upload-time = "2026-03-12T12:17:08.299Z" },
 ]
 
 [[package]]
