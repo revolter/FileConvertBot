@@ -340,16 +340,10 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
                 if output_type == constants.OutputType.NONE:
                     try:
-                        image = await asyncio.to_thread(PIL.Image.open, input_bytes)
+                        sticker_bytes = await asyncio.to_thread(utils.convert_to_sticker, input_bytes)
+                        output_bytes.write(sticker_bytes)
 
-                        with io.BytesIO() as image_bytes:
-                            await asyncio.to_thread(image.save, image_bytes, format='WEBP')
-
-                            image_bytes.seek(0)
-
-                            output_bytes.write(image_bytes.read())
-
-                            output_type = constants.OutputType.STICKER
+                        output_type = constants.OutputType.STICKER
                     except Exception as error:
                         logger.error(f'PIL error: {error}')
 
