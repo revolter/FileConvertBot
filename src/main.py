@@ -26,6 +26,8 @@ import utils
 
 custom_logger.configure_root_logger()
 
+os.environ['PTB_TIMEDELTA'] = '1'
+
 logger = logging.getLogger(__name__)
 
 BOT_NAME: str
