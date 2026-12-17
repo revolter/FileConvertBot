@@ -13,8 +13,7 @@ dependencies = [
     "pillow",
     "python-telegram-bot[webhooks]",
     "requests",
-    # yt-dlp 2026.7.4 and newer log a Python 3.10 deprecation error for every link
-    "yt-dlp[default]<2026.7.4",
+    "yt-dlp[default]",
 ]
 
 [dependency-groups]
