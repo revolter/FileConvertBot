@@ -76,7 +76,7 @@ class User(BaseModel):
 
         return f'{time_ago} ago'
 
-    def save(self, force_insert=False, only=None):
+    def save(self, force_insert=False, only=None) -> None:
         self.updated_at = get_current_datetime()
 
         super().save(
