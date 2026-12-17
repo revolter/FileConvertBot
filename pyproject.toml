@@ -21,7 +21,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "fabric",
-    "invocations",
     "invoke",
     "mypy",
     "types-requests",
