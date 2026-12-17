@@ -131,8 +131,4 @@ class User(BaseModel):
         return users_table
 
 
-migrator = router.migrator
-
-migrator.create_model(User)
-
 router.run()
