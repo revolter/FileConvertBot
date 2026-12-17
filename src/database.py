@@ -131,4 +131,5 @@ class User(BaseModel):
         return users_table
 
 
-router.run()
+def run_migrations() -> None:
+    router.run()
