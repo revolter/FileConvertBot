@@ -3,10 +3,10 @@ from __future__ import annotations
 import configparser
 import datetime
 import os
+import sys
 import typing
 
 import fabric
-import invocations.console
 import invoke
 
 import src.constants
@@ -61,6 +61,24 @@ class GlobalConfig:
 GlobalConfig.load()
 
 
+def confirm(question: str, assume_yes: bool = True) -> bool:
+    suffix = 'Y/n' if assume_yes else 'y/N'
+
+    while True:
+        response = input(f'{question} [{suffix}] ').lower().strip()
+
+        if not response:
+            return assume_yes
+
+        if response in ['y', 'yes']:
+            return True
+
+        if response in ['n', 'no']:
+            return False
+
+        print("I didn't understand you. Please specify '(y)es' or '(n)o'.", file=sys.stderr)
+
+
 @fabric.task
 def configure(connection: fabric.Connection) -> None:
     connection.user = GlobalConfig.user
@@ -79,7 +97,7 @@ def execute(connection: fabric.Connection, command: str, env: typing.Dict[str, s
 def cleanup(connection: fabric.Connection) -> None:
     question = f'Are you sure you want to completely delete the project "{GlobalConfig.project_name}" from "{GlobalConfig.host}"?'
 
-    if invocations.console.confirm(
+    if confirm(
         question=question,
         assume_yes=False
     ):

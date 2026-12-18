@@ -10,7 +10,7 @@ def migrate(migrator: peewee_migrate.Migrator, _database: peewee.Database, fake=
     if fake is True:
         return
 
-    user_class = migrator.orm['user']
+    user_class: typing.Any = migrator.orm['user']
 
     for user in user_class.select():
         user.created_at = user.created_at.strftime(GENERIC_DATE_TIME_FORMAT)
