@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 
+import io
 import logging
 import typing
 
 import pdf2image
 import ffmpeg
+from PIL import Image, ImageOps
 
 import constants
 
@@ -121,6 +123,15 @@ def get_pdf_page_render_size(pdf_bytes: bytes) -> typing.Optional[int]:
         return constants.MAX_PDF_PAGE_SIZE
 
     return None
+
+
+def convert_to_sticker(input_bytes: io.BytesIO) -> bytes:
+    with Image.open(input_bytes) as image, io.BytesIO() as output:
+        # Apply the camera orientation before saving WebP without the source EXIF.
+        ImageOps.exif_transpose(image, in_place=True)
+        image.save(output, format='WEBP')
+
+        return output.getvalue()
 
 
 def fits_photo_limits(width: int, height: int) -> bool:
