@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import logging
+import subprocess
 import typing
 
 import pdf2image
@@ -22,6 +23,29 @@ def get_file_size(video_data: typing.Dict[str, typing.Any]) -> typing.Optional[i
         return None
 
     return int(size)
+
+
+def get_video_dimensions(video: bytes) -> typing.Tuple[typing.Optional[int], typing.Optional[int]]:
+    # Probe the converted MP4, since FFmpeg may have rotated the source during conversion.
+    try:
+        result = subprocess.run(
+            [
+                'ffprobe', '-v', 'error', '-select_streams', 'v:0',
+                '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', 'pipe:0'
+            ],
+            input=video,
+            capture_output=True,
+            check=True,
+            timeout=10
+        )
+        width, height = map(int, result.stdout.strip().split(b'x'))
+
+        if width > 0 and height > 0:
+            return width, height
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        logger.warning(f'Could not determine video dimensions: {error}')
+
+    return None, None
 
 
 def has_audio_stream(video_url: typing.Optional[str]) -> bool:

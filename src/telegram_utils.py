@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import asyncio
 import io
 import json
 import typing
@@ -137,9 +138,13 @@ async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_by
         button = telegram.InlineKeyboardButton('Rounded', callback_data=json.dumps({}))
         reply_markup = telegram.InlineKeyboardMarkup([[button]])
 
+    width, height = await asyncio.to_thread(utils.get_video_dimensions, output_bytes.getvalue())
+
     await bot.send_video(
         chat_id,
         output_bytes,
+        width=width,
+        height=height,
         caption=caption,
         supports_streaming=True,
         reply_to_message_id=message_id,
