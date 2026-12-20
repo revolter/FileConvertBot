@@ -208,7 +208,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
         if message_type == 'voice':
             output_type = constants.OutputType.FILE
 
-            mp3_bytes = await asyncio.to_thread(utils.convert, output_type, input_audio_url=input_file_url)
+            mp3_bytes = await asyncio.to_thread(utils.convert_to_mp3, input_file_url)
 
             if not await telegram_utils.ensure_valid_converted_file(
                 file_bytes=mp3_bytes,
@@ -255,7 +255,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
                     if codec_name in constants.VIDEO_CODEC_NAMES:
                         output_type = constants.OutputType.VIDEO
 
-                        mp4_bytes = await asyncio.to_thread(utils.convert, output_type, input_video_url=input_file_url)
+                        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, input_file_url)
 
                         if not await telegram_utils.ensure_valid_converted_file(
                             file_bytes=mp4_bytes,
@@ -281,7 +281,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
                         if codec_name in constants.AUDIO_CODEC_NAMES:
                             output_type = constants.OutputType.AUDIO
 
-                            opus_bytes = await asyncio.to_thread(utils.convert, output_type, input_audio_url=input_file_url)
+                            opus_bytes = await asyncio.to_thread(utils.convert_to_opus, input_file_url)
 
                             if not await telegram_utils.ensure_valid_converted_file(
                                 file_bytes=opus_bytes,
@@ -515,7 +515,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.VIDEO_NOTE
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert, output_type, input_video_url=input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_video_note, input_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
@@ -669,7 +669,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
 
             return
 
-        mp4_bytes = await asyncio.to_thread(utils.convert, constants.OutputType.VIDEO, input_video_url=video_url, input_audio_url=audio_url)
+        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, video_url, audio_url)
 
         if not await telegram_utils.ensure_valid_converted_file(
             file_bytes=mp4_bytes,
@@ -781,7 +781,7 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.VIDEO_NOTE
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert, output_type, input_video_url=input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_video_note, input_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,

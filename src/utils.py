@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import functools
 import logging
 import typing
 
@@ -34,85 +35,98 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     return len(streams) > 0
 
 
-def log_ffmpeg_error(error: ffmpeg.Error) -> None:
-    logger.error(f'ffmpeg error: {error}')
+def log_ffmpeg_errors(function: typing.Callable[..., typing.Optional[bytes]]) -> typing.Callable[..., typing.Optional[bytes]]:
+    @functools.wraps(function)
+    def wrapper(*args: typing.Any, **kwargs: typing.Any) -> typing.Optional[bytes]:
+        try:
+            return function(*args, **kwargs)
+        except ffmpeg.Error as error:
+            logger.error(f'ffmpeg error: {error}')
+
+        return None
+
+    return wrapper
 
 
-def convert(output_type: str, input_video_url: typing.Optional[str] = None, input_audio_url: typing.Optional[str] = None) -> typing.Optional[bytes]:
-    try:
-        if output_type == constants.OutputType.AUDIO:
-            return (
-                ffmpeg
-                    .input(input_audio_url)
-                    .output('pipe:', format='opus', strict='-2')
-                    .global_args('-nostdin')
-                    .run(capture_stdout=True)
-            )[0]
-        elif output_type == constants.OutputType.VIDEO:
-            if input_audio_url is None:
-                return (
-                    ffmpeg
-                        .input(input_video_url)
-                        .output('pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
-                        .global_args('-nostdin')
-                        .run(capture_stdout=True)
-                )[0]
-            else:
-                input_video = ffmpeg.input(input_video_url)
-                input_audio = ffmpeg.input(input_audio_url)
+@log_ffmpeg_errors
+def convert_to_opus(input_audio_url: typing.Optional[str]) -> typing.Optional[bytes]:
+    return (
+        ffmpeg
+            .input(input_audio_url)
+            .output('pipe:', format='opus', strict='-2')
+            .global_args('-nostdin')
+            .run(capture_stdout=True)
+    )[0]
 
-                return (
-                    ffmpeg
-                        .output(input_video, input_audio, 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
-                        .global_args('-nostdin')
-                        .run(capture_stdout=True)
-                )[0]
-        elif output_type == constants.OutputType.VIDEO_NOTE:
-            # Copied from https://github.com/kkroening/ffmpeg-python/issues/184#issuecomment-504390452.
 
-            ffmpeg_input = (
-                ffmpeg
-                    .input(input_video_url, t=constants.MAX_VIDEO_NOTE_LENGTH)
+@log_ffmpeg_errors
+def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typing.Optional[str] = None) -> typing.Optional[bytes]:
+    if input_audio_url is None:
+        return (
+            ffmpeg
+                .input(input_video_url)
+                .output('pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+                .global_args('-nostdin')
+                .run(capture_stdout=True)
+        )[0]
+    else:
+        input_video = ffmpeg.input(input_video_url)
+        input_audio = ffmpeg.input(input_audio_url)
+
+        return (
+            ffmpeg
+                .output(input_video, input_audio, 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+                .global_args('-nostdin')
+                .run(capture_stdout=True)
+        )[0]
+
+
+@log_ffmpeg_errors
+def convert_to_video_note(input_video_url: typing.Optional[str]) -> typing.Optional[bytes]:
+    # Copied from https://github.com/kkroening/ffmpeg-python/issues/184#issuecomment-504390452.
+
+    ffmpeg_input = (
+        ffmpeg
+            .input(input_video_url, t=constants.MAX_VIDEO_NOTE_LENGTH)
+    )
+    ffmpeg_input_video = (
+        ffmpeg_input
+            .video
+            .crop(
+                constants.VIDEO_NOTE_CROP_OFFSET_PARAMS,
+                constants.VIDEO_NOTE_CROP_OFFSET_PARAMS,
+                constants.VIDEO_NOTE_CROP_SIZE_PARAMS,
+                constants.VIDEO_NOTE_CROP_SIZE_PARAMS
             )
-            ffmpeg_input_video = (
-                ffmpeg_input
-                    .video
-                    .crop(
-                        constants.VIDEO_NOTE_CROP_OFFSET_PARAMS,
-                        constants.VIDEO_NOTE_CROP_OFFSET_PARAMS,
-                        constants.VIDEO_NOTE_CROP_SIZE_PARAMS,
-                        constants.VIDEO_NOTE_CROP_SIZE_PARAMS
-                    )
-                    .filter(
-                        'scale',
-                        constants.VIDEO_NOTE_SCALE_SIZE_PARAMS,
-                        constants.VIDEO_NOTE_SCALE_SIZE_PARAMS
-                    )
+            .filter(
+                'scale',
+                constants.VIDEO_NOTE_SCALE_SIZE_PARAMS,
+                constants.VIDEO_NOTE_SCALE_SIZE_PARAMS
             )
+    )
 
-            ffmpeg_output: ffmpeg.nodes.OutputStream
+    ffmpeg_output: ffmpeg.nodes.OutputStream
 
-            if has_audio_stream(input_video_url):
-                ffmpeg_input_audio = ffmpeg_input.audio
-                ffmpeg_joined = ffmpeg.concat(ffmpeg_input_video, ffmpeg_input_audio, v=1, a=1).node
-                ffmpeg_output = ffmpeg.output(ffmpeg_joined[0], ffmpeg_joined[1], 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
-            else:
-                ffmpeg_joined = ffmpeg.concat(ffmpeg_input_video, v=1).node
-                ffmpeg_output = ffmpeg.output(ffmpeg_joined[0], 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+    if has_audio_stream(input_video_url):
+        ffmpeg_input_audio = ffmpeg_input.audio
+        ffmpeg_joined = ffmpeg.concat(ffmpeg_input_video, ffmpeg_input_audio, v=1, a=1).node
+        ffmpeg_output = ffmpeg.output(ffmpeg_joined[0], ffmpeg_joined[1], 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+    else:
+        ffmpeg_joined = ffmpeg.concat(ffmpeg_input_video, v=1).node
+        ffmpeg_output = ffmpeg.output(ffmpeg_joined[0], 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
 
-            return ffmpeg_output.run(capture_stdout=True, cmd=['ffmpeg', '-nostdin'])[0]
-        elif output_type == constants.OutputType.FILE:
-            return (
-                ffmpeg
-                    .input(input_audio_url)
-                    .output('pipe:', format='mp3', strict='-2')
-                    .global_args('-nostdin')
-                    .run(capture_stdout=True)
-            )[0]
-    except ffmpeg.Error as error:
-        log_ffmpeg_error(error)
+    return ffmpeg_output.run(capture_stdout=True, cmd=['ffmpeg', '-nostdin'])[0]
 
-    return None
+
+@log_ffmpeg_errors
+def convert_to_mp3(input_audio_url: typing.Optional[str]) -> typing.Optional[bytes]:
+    return (
+        ffmpeg
+            .input(input_audio_url)
+            .output('pipe:', format='mp3', strict='-2')
+            .global_args('-nostdin')
+            .run(capture_stdout=True)
+    )[0]
 
 
 def get_pdf_page_render_size(pdf_bytes: bytes) -> typing.Optional[int]:
