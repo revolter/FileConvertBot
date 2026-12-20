@@ -209,7 +209,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
             if not await telegram_utils.ensure_valid_converted_file(
                 file_bytes=mp3_bytes,
-                update=update,
+                message=message,
                 context=context
             ):
                 return
@@ -256,7 +256,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
                         if not await telegram_utils.ensure_valid_converted_file(
                             file_bytes=mp4_bytes,
-                            update=update,
+                            message=message,
                             context=context
                         ):
                             return
@@ -282,7 +282,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
                             if not await telegram_utils.ensure_valid_converted_file(
                                 file_bytes=opus_bytes,
-                                update=update,
+                                message=message,
                                 context=context
                             ):
                                 return
@@ -516,7 +516,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
-                        update=update,
+                        message=message,
                         context=context
                     ):
                         return
@@ -670,7 +670,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
 
         if not await telegram_utils.ensure_valid_converted_file(
             file_bytes=mp4_bytes,
-            update=update,
+            message=message,
             context=context
         ):
             return
@@ -782,7 +782,7 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
-                        update=update,
+                        message=message,
                         context=context
                     ):
                         return

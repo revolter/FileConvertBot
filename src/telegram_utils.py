@@ -48,23 +48,14 @@ async def ensure_size_under_limit(size: int, limit: int, message: telegram.Messa
     return False
 
 
-async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> bool:
+async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> bool:
     if file_bytes is not None:
         return True
 
-    chat = update.effective_chat
-
-    if chat is None:
-        return False
-
+    chat = message.chat
     chat_type = chat.type
 
     if chat_type == telegram.Chat.PRIVATE:
-        message = update.effective_message
-
-        if message is None:
-            return False
-
         message_id = message.message_id
         chat_id = chat.id
 
