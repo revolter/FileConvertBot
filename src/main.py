@@ -510,9 +510,9 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
                     invalid_format = codec_name
 
                 if codec_name in constants.VIDEO_CODEC_NAMES:
-                    output_type = constants.OutputType.VIDEO_NOTE
+                    output_type = constants.OutputType.ROUNDED_VIDEO
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert_to_video_note, input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, input_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
@@ -550,13 +550,13 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
 
         output_file_size = output_bytes.getbuffer().nbytes
 
-        if output_type == constants.OutputType.VIDEO_NOTE:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_VIDEO_NOTE_FILE_SIZE, update, context, file_reference_text='Converted file'):
+        if output_type == constants.OutputType.ROUNDED_VIDEO:
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_ROUNDED_VIDEO_FILE_SIZE, update, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            await telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
+            await telegram_utils.send_rounded_video(bot, chat_id, message_id, output_bytes)
 
             return
 
@@ -700,10 +700,10 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     await callback_query.answer('Converting…')
 
     async with worker_semaphore:
-        await convert_to_video_note(update, context, callback_query)
+        await convert_to_rounded_video(update, context, callback_query)
 
 
-async def convert_to_video_note(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
+async def convert_to_rounded_video(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
     raw_callback_data = callback_query.data
 
     if raw_callback_data is None:
@@ -776,9 +776,9 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
                     invalid_format = codec_name
 
                 if codec_name in constants.VIDEO_CODEC_NAMES:
-                    output_type = constants.OutputType.VIDEO_NOTE
+                    output_type = constants.OutputType.ROUNDED_VIDEO
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert_to_video_note, input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, input_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
@@ -817,13 +817,13 @@ async def convert_to_video_note(update: telegram.Update, context: telegram.ext.C
 
         output_file_size = output_bytes.getbuffer().nbytes
 
-        if output_type == constants.OutputType.VIDEO_NOTE:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_VIDEO_NOTE_FILE_SIZE, update, context, file_reference_text='Converted file'):
+        if output_type == constants.OutputType.ROUNDED_VIDEO:
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_ROUNDED_VIDEO_FILE_SIZE, update, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            await telegram_utils.send_video_note(bot, chat_id, message_id, output_bytes)
+            await telegram_utils.send_rounded_video(bot, chat_id, message_id, output_bytes)
 
             return
 

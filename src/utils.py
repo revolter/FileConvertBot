@@ -82,26 +82,26 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
 
 
 @log_ffmpeg_errors
-def convert_to_video_note(input_video_url: typing.Optional[str]) -> typing.Optional[bytes]:
+def convert_to_rounded_video(input_video_url: typing.Optional[str]) -> typing.Optional[bytes]:
     # Copied from https://github.com/kkroening/ffmpeg-python/issues/184#issuecomment-504390452.
 
     ffmpeg_input = (
         ffmpeg
-            .input(input_video_url, t=constants.MAX_VIDEO_NOTE_LENGTH)
+            .input(input_video_url, t=constants.MAX_ROUNDED_VIDEO_LENGTH)
     )
     ffmpeg_input_video = (
         ffmpeg_input
             .video
             .crop(
-                constants.VIDEO_NOTE_CROP_OFFSET_PARAMS,
-                constants.VIDEO_NOTE_CROP_OFFSET_PARAMS,
-                constants.VIDEO_NOTE_CROP_SIZE_PARAMS,
-                constants.VIDEO_NOTE_CROP_SIZE_PARAMS
+                constants.ROUNDED_VIDEO_CROP_OFFSET_PARAMS,
+                constants.ROUNDED_VIDEO_CROP_OFFSET_PARAMS,
+                constants.ROUNDED_VIDEO_CROP_SIZE_PARAMS,
+                constants.ROUNDED_VIDEO_CROP_SIZE_PARAMS
             )
             .filter(
                 'scale',
-                constants.VIDEO_NOTE_SCALE_SIZE_PARAMS,
-                constants.VIDEO_NOTE_SCALE_SIZE_PARAMS
+                constants.ROUNDED_VIDEO_SCALE_SIZE_PARAMS,
+                constants.ROUNDED_VIDEO_SCALE_SIZE_PARAMS
             )
     )
 
