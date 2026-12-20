@@ -123,16 +123,17 @@ async def users_command_handler(update: telegram.Update, context: telegram.ext.C
 
 async def message_file_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
-    chat = update.effective_chat
-
-    if chat is None:
-        return
-
-    chat_type = chat.type
-    bot = context.bot
 
     if message is None:
         return
+
+    await convert_file(message, context)
+
+
+async def convert_file(message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    chat = message.chat
+    chat_type = chat.type
+    bot = context.bot
 
     if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
