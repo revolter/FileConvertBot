@@ -34,6 +34,10 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     return len(streams) > 0
 
 
+def log_ffmpeg_error(error: ffmpeg.Error) -> None:
+    logger.error(f'ffmpeg error: {error}')
+
+
 def convert(output_type: str, input_video_url: typing.Optional[str] = None, input_audio_url: typing.Optional[str] = None) -> typing.Optional[bytes]:
     try:
         if output_type == constants.OutputType.AUDIO:
@@ -106,7 +110,7 @@ def convert(output_type: str, input_video_url: typing.Optional[str] = None, inpu
                     .run(capture_stdout=True)
             )[0]
     except ffmpeg.Error as error:
-        logger.error(f'ffmpeg error: {error}')
+        log_ffmpeg_error(error)
 
     return None
 
