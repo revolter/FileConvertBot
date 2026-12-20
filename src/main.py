@@ -167,7 +167,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
     if file_size is None:
         return
 
-    if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, update, context):
+    if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, message, context):
         return
 
     user = message.from_user
@@ -381,7 +381,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
             caption = input_file_name[:telegram.constants.MessageLimit.CAPTION_LENGTH]
 
         if output_type == constants.OutputType.AUDIO:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, message, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VOICE)
@@ -390,7 +390,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
             return
         elif output_type == constants.OutputType.VIDEO:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, message, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
@@ -399,7 +399,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
             return
         elif output_type == constants.OutputType.PHOTO:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.PHOTOSIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.PHOTOSIZE_UPLOAD, message, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_photo(
@@ -423,7 +423,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
 
             return
         elif output_type == constants.OutputType.FILE:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, message, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_DOCUMENT)
@@ -475,7 +475,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
 
     file_size = attachment.file_size
 
-    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, update, context):
+    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, message, context):
         return
 
     user = update.effective_user
@@ -551,7 +551,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.ROUNDED_VIDEO:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_ROUNDED_VIDEO_FILE_SIZE, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_ROUNDED_VIDEO_FILE_SIZE, message, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
@@ -650,7 +650,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
                 file_size = await asyncio.to_thread(utils.get_file_size, video)
 
             if file_size is not None:
-                if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context):
+                if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, message, context):
                     return
 
         except Exception as error:
@@ -682,7 +682,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
 
         output_file_size = output_bytes.getbuffer().nbytes
 
-        if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, update, context, file_reference_text='Converted file'):
+        if not await telegram_utils.ensure_size_under_limit(output_file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, message, context, file_reference_text='Converted file'):
             return
 
         if caption is not None:
@@ -737,7 +737,7 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
 
     file_size = attachment.file_size
 
-    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, update, context):
+    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, message, context):
         return
 
     attachment_file_id = attachment.file_id
@@ -818,7 +818,7 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
         output_file_size = output_bytes.getbuffer().nbytes
 
         if output_type == constants.OutputType.ROUNDED_VIDEO:
-            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_ROUNDED_VIDEO_FILE_SIZE, update, context, file_reference_text='Converted file'):
+            if not await telegram_utils.ensure_size_under_limit(output_file_size, constants.MAX_ROUNDED_VIDEO_FILE_SIZE, message, context, file_reference_text='Converted file'):
                 return
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
