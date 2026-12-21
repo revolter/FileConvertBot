@@ -112,13 +112,16 @@ async def send_voice(bot: telegram.Bot, chat_id: int, message_id: int, output_by
             raise
 
 
-async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], chat_type: str) -> None:
-    reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None
+def get_rounded_video_reply_markup(chat_type: str) -> typing.Optional[telegram.InlineKeyboardMarkup]:
+    if chat_type != telegram.Chat.PRIVATE:
+        return None
 
-    if chat_type == telegram.Chat.PRIVATE:
-        button = telegram.InlineKeyboardButton('Rounded', callback_data=json.dumps({}))
-        reply_markup = telegram.InlineKeyboardMarkup([[button]])
+    button = telegram.InlineKeyboardButton('Rounded', callback_data=json.dumps({}))
 
+    return telegram.InlineKeyboardMarkup([[button]])
+
+
+async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None) -> None:
     await bot.send_video(
         chat_id,
         output_bytes,

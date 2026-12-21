@@ -410,7 +410,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
+            await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, telegram_utils.get_rounded_video_reply_markup(chat_type))
 
             return
         elif output_type == constants.OutputType.PHOTO:
@@ -707,7 +707,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
         if caption is not None:
             caption = caption[:telegram.constants.MessageLimit.CAPTION_LENGTH]
 
-        await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, chat_type)
+        await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, caption, telegram_utils.get_rounded_video_reply_markup(chat_type))
 
 
 async def message_answer_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
