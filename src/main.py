@@ -15,7 +15,6 @@ import ffmpeg
 import pdf2image
 import PIL
 import telegram.ext
-import telegram.helpers
 import telegram_utils
 import yt_dlp as youtube_dl
 
@@ -163,8 +162,6 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
     )):
         return
 
-    message_type = telegram.helpers.effective_message_type(message)
-
     file_size = attachment.file_size
 
     if file_size is None:
@@ -205,7 +202,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
         caption = None
         invalid_format = None
 
-        if message_type == 'voice':
+        if isinstance(attachment, telegram.Voice):
             output_type = constants.OutputType.FILE
 
             mp3_bytes = await asyncio.to_thread(utils.convert_to_mp3, input_file_url)
@@ -221,7 +218,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
                 output_bytes.write(mp3_bytes)
 
             output_bytes.name = 'voice.mp3'
-        elif message_type == 'sticker':
+        elif isinstance(attachment, telegram.Sticker):
             with io.BytesIO() as input_bytes:
                 await input_file.download_to_memory(out=input_bytes)
 
