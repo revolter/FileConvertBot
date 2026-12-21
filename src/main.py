@@ -139,7 +139,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         return
 
     message_id = message.message_id
-    chat_id = message.chat.id
+    chat_id = chat.id
     attachment = message.effective_attachment
 
     if attachment is None:
@@ -483,7 +483,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
         return
 
     message_id = message.message_id
-    chat_id = message.chat.id
+    chat_id = chat.id
     attachment = message.video
 
     if attachment is None:
@@ -604,7 +604,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
         return
 
     message_id = message.message_id
-    chat_id = message.chat.id
+    chat_id = chat.id
     user = message.from_user
     entities = message.parse_entities()
 
@@ -784,7 +784,7 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
     attachment_file_id = attachment.file_id
 
     message_id = message.message_id
-    chat_id = message.chat.id
+    chat_id = chat.id
 
     user = update.effective_user
 
