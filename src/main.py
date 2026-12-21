@@ -700,11 +700,6 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
 
     await callback_query.answer('Converting…')
 
-    async with worker_semaphore:
-        await convert_to_rounded_video(update, context, callback_query)
-
-
-async def convert_to_rounded_video(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
     raw_callback_data = callback_query.data
 
     if raw_callback_data is None:
@@ -715,6 +710,11 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
     if callback_data is None:
         return
 
+    async with worker_semaphore:
+        await convert_to_rounded_video(update, context)
+
+
+async def convert_to_rounded_video(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
 
     if message is None:
