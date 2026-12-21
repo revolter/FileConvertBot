@@ -160,11 +160,12 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         telegram.Document,
         telegram.Voice,
         telegram.Video,
+        telegram.VideoNote,
         telegram.Sticker
     )):
         return
 
-    should_skip_conversion = isinstance(attachment, telegram.Video)
+    should_skip_conversion = isinstance(attachment, (telegram.Video, telegram.VideoNote))
 
     file_size = attachment.file_size
 
@@ -230,9 +231,17 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
             if input_file_name is not None:
                 output_bytes.name = input_file_name
             else:
+                match attachment:
+                    case telegram.Video():
+                        input_file_base_name = 'video'
+                    case telegram.VideoNote():
+                        input_file_base_name = 'rounded_video'
+                    case _:
+                        input_file_base_name = 'media'
+
                 input_file_extension = os.path.splitext(input_file_url or '')[1]
 
-                output_bytes.name = f'video{input_file_extension}'
+                output_bytes.name = f'{input_file_base_name}{input_file_extension}'
         elif isinstance(attachment, telegram.Sticker):
             with io.BytesIO() as input_bytes:
                 await input_file.download_to_memory(out=input_bytes)
@@ -623,7 +632,7 @@ async def message_rounded_video_handler(update: telegram.Update, context: telegr
 
         await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-        await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, None)
+        await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, None, telegram_utils.get_file_reply_markup())
 
 
 async def message_text_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:

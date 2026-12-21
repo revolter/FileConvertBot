@@ -128,7 +128,7 @@ def get_file_reply_markup() -> telegram.InlineKeyboardMarkup:
     return telegram.InlineKeyboardMarkup([[button]])
 
 
-async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None) -> None:
+async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], reply_markup: typing.Optional[telegram.InlineKeyboardMarkup]) -> None:
     await bot.send_video(
         chat_id,
         output_bytes,
