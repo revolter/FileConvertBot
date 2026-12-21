@@ -462,6 +462,40 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         )
 
 
+async def get_video_file(message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> typing.Optional[telegram.File]:
+    chat = message.chat
+    chat_type = chat.type
+    bot = context.bot
+
+    if chat_type != telegram.Chat.PRIVATE:
+        return None
+
+    if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+        return None
+
+    chat_id = chat.id
+    attachment = message.video
+
+    if attachment is None:
+        return None
+
+    file_size = attachment.file_size
+
+    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, message, context):
+        return None
+
+    user = message.from_user
+
+    input_file_id = attachment.file_id
+
+    if user is not None:
+        await create_or_update_user(bot, user)
+
+    await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
+
+    return await bot.get_file(input_file_id)
+
+
 async def message_video_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
 
@@ -473,37 +507,15 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
     if chat is None:
         return
 
-    chat_type = chat.type
+    input_file = await get_video_file(message, context)
+
+    if input_file is None:
+        return
+
     bot = context.bot
-
-    if chat_type != telegram.Chat.PRIVATE:
-        return
-
-    if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
-        return
 
     message_id = message.message_id
     chat_id = chat.id
-    attachment = message.video
-
-    if attachment is None:
-        return
-
-    file_size = attachment.file_size
-
-    if file_size is not None and not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_DOWNLOAD, message, context):
-        return
-
-    user = update.effective_user
-
-    input_file_id = attachment.file_id
-
-    if user is not None:
-        await create_or_update_user(bot, user)
-
-    await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
-
-    input_file = await bot.get_file(input_file_id)
     input_file_url = input_file.file_path
 
     probe = None
