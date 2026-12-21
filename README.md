@@ -8,8 +8,8 @@ notes (rounded ones), video messages to video notes (rounded ones), videos from
 some websites to video messages, PDF files to photo messages _(currently only
 the first page)_, image files to stickers. It also converts voice messages to
 MP3 files, stickers to photo messages, video notes (rounded ones) to video
-messages or back to video files and video messages back to video files. It works
-in groups too!
+messages or back to video files, video messages back to video files and photo
+messages to image files. It works in groups too!
 
 The bot currently runs as [@FileConvertBot](https://t.me/FileConvertBot).
 

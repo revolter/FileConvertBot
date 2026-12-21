@@ -146,28 +146,27 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         return
 
     if isinstance(attachment, tuple):
-        if chat_type == telegram.Chat.PRIVATE:
-            await bot.send_message(
-                chat_id,
-                'You need to send the image as a file to convert it to a sticker.',
-                reply_to_message_id=message_id
-            )
+        if chat_type != telegram.Chat.PRIVATE:
+            return
 
-        return
+        effective_attachment = max(attachment, key=lambda photo_size: photo_size.width * photo_size.height)
+    else:
+        effective_attachment = attachment
 
-    if not isinstance(attachment, (
+    if not isinstance(effective_attachment, (
         telegram.Audio,
         telegram.Document,
         telegram.Voice,
         telegram.Video,
         telegram.VideoNote,
+        telegram.PhotoSize,
         telegram.Sticker
     )):
         return
 
-    should_skip_conversion = isinstance(attachment, (telegram.Video, telegram.VideoNote))
+    should_skip_conversion = isinstance(effective_attachment, (telegram.Video, telegram.VideoNote, telegram.PhotoSize))
 
-    file_size = attachment.file_size
+    file_size = effective_attachment.file_size
 
     if file_size is None:
         return
@@ -177,14 +176,14 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
     user = message.from_user
 
-    input_file_id = attachment.file_id
+    input_file_id = effective_attachment.file_id
     input_file_name = None
 
-    if isinstance(attachment, (telegram.Audio, telegram.Document, telegram.Video)):
-        input_file_name = attachment.file_name
+    if isinstance(effective_attachment, (telegram.Audio, telegram.Document, telegram.Video)):
+        input_file_name = effective_attachment.file_name
 
-        if input_file_name is None and isinstance(attachment, telegram.Audio):
-            input_file_name = attachment.title
+        if input_file_name is None and isinstance(effective_attachment, telegram.Audio):
+            input_file_name = effective_attachment.title
 
     if user is not None:
         await create_or_update_user(bot, user)
@@ -207,7 +206,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         caption = None
         invalid_format = None
 
-        if isinstance(attachment, telegram.Voice):
+        if isinstance(effective_attachment, telegram.Voice):
             output_type = constants.OutputType.FILE
 
             mp3_bytes = await asyncio.to_thread(utils.convert_to_mp3, input_file_url)
@@ -231,18 +230,20 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
             if input_file_name is not None:
                 output_bytes.name = input_file_name
             else:
-                match attachment:
+                match effective_attachment:
                     case telegram.Video():
                         input_file_base_name = 'video'
                     case telegram.VideoNote():
                         input_file_base_name = 'rounded_video'
+                    case telegram.PhotoSize():
+                        input_file_base_name = 'photo'
                     case _:
                         input_file_base_name = 'media'
 
                 input_file_extension = os.path.splitext(input_file_url or '')[1]
 
                 output_bytes.name = f'{input_file_base_name}{input_file_extension}'
-        elif isinstance(attachment, telegram.Sticker):
+        elif isinstance(effective_attachment, telegram.Sticker):
             with io.BytesIO() as input_bytes:
                 await input_file.download_to_memory(out=input_bytes)
 
