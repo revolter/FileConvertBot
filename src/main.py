@@ -145,7 +145,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
     if attachment is None:
         return
 
-    if type(attachment) is list:
+    if isinstance(attachment, tuple):
         if chat_type == telegram.Chat.PRIVATE:
             await bot.send_message(
                 chat_id,
