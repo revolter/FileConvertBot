@@ -474,7 +474,7 @@ async def get_video_file(message: telegram.Message, context: telegram.ext.Contex
         return None
 
     chat_id = chat.id
-    attachment = message.video
+    attachment = message.video or message.video_note
 
     if attachment is None:
         return None
@@ -596,6 +596,37 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
         'File type is not yet supported.',
         reply_to_message_id=message_id
     )
+
+
+async def message_rounded_video_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.effective_message
+
+    if message is None:
+        return
+
+    chat = update.effective_chat
+
+    if chat is None:
+        return
+
+    input_file = await get_video_file(message, context)
+
+    if input_file is None:
+        return
+
+    bot = context.bot
+
+    message_id = message.message_id
+    chat_id = chat.id
+
+    with io.BytesIO() as output_bytes:
+        await input_file.download_to_memory(out=output_bytes)
+
+        output_bytes.seek(0)
+
+        await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
+
+        await telegram_utils.send_video(bot, chat_id, message_id, output_bytes, None)
 
 
 async def message_text_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
@@ -940,6 +971,7 @@ def main() -> None:
     )
 
     video_filter = telegram.ext.filters.VIDEO
+    rounded_video_filter = telegram.ext.filters.VIDEO_NOTE
 
     application.add_handler(telegram.ext.CommandHandler('start', start_command_handler))
 
@@ -948,6 +980,7 @@ def main() -> None:
 
     application.add_handler(telegram.ext.MessageHandler(message_file_filters, with_worker_limit(message_file_handler), block=False))
     application.add_handler(telegram.ext.MessageHandler(video_filter, with_worker_limit(message_video_handler), block=False))
+    application.add_handler(telegram.ext.MessageHandler(rounded_video_filter, with_worker_limit(message_rounded_video_handler), block=False))
     application.add_handler(telegram.ext.MessageHandler(message_text_filters, with_worker_limit(message_text_handler), block=False))
     application.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler, block=False))
 
