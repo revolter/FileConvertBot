@@ -7,6 +7,7 @@ import typing
 import telegram.ext
 import telegram.helpers
 
+import constants
 import utils
 
 
@@ -24,23 +25,14 @@ async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_i
     return True
 
 
-async def ensure_size_under_limit(size: int, limit: int, update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, file_reference_text='File') -> bool:
+async def ensure_size_under_limit(size: int, limit: int, message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE, file_reference_text='File') -> bool:
     if size <= limit:
         return True
 
-    chat = update.effective_chat
-
-    if chat is None:
-        return False
-
+    chat = message.chat
     chat_type = chat.type
 
     if chat_type == telegram.Chat.PRIVATE:
-        message = update.effective_message
-
-        if message is None:
-            return False
-
         message_id = message.message_id
         chat_id = chat.id
 
@@ -57,23 +49,14 @@ async def ensure_size_under_limit(size: int, limit: int, update: telegram.Update
     return False
 
 
-async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> bool:
+async def ensure_valid_converted_file(file_bytes: typing.Optional[bytes], message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> bool:
     if file_bytes is not None:
         return True
 
-    chat = update.effective_chat
-
-    if chat is None:
-        return False
-
+    chat = message.chat
     chat_type = chat.type
 
     if chat_type == telegram.Chat.PRIVATE:
-        message = update.effective_message
-
-        if message is None:
-            return False
-
         message_id = message.message_id
         chat_id = chat.id
 
@@ -130,13 +113,22 @@ async def send_voice(bot: telegram.Bot, chat_id: int, message_id: int, output_by
             raise
 
 
-async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], chat_type: str) -> None:
-    reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None
+def get_rounded_video_reply_markup(chat_type: str) -> typing.Optional[telegram.InlineKeyboardMarkup]:
+    if chat_type != telegram.Chat.PRIVATE:
+        return None
 
-    if chat_type == telegram.Chat.PRIVATE:
-        button = telegram.InlineKeyboardButton('Rounded', callback_data=json.dumps({}))
-        reply_markup = telegram.InlineKeyboardMarkup([[button]])
+    button = telegram.InlineKeyboardButton('Rounded', callback_data=json.dumps({}))
 
+    return telegram.InlineKeyboardMarkup([[button]])
+
+
+def get_file_reply_markup() -> telegram.InlineKeyboardMarkup:
+    button = telegram.InlineKeyboardButton('File', callback_data=json.dumps({'output_type': constants.OutputType.FILE}))
+
+    return telegram.InlineKeyboardMarkup([[button]])
+
+
+async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], reply_markup: typing.Optional[telegram.InlineKeyboardMarkup]) -> None:
     await bot.send_video(
         chat_id,
         output_bytes,
@@ -149,12 +141,13 @@ async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_by
     )
 
 
-async def send_video_note(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO) -> None:
+async def send_rounded_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None) -> None:
     try:
         await bot.send_video_note(
             chat_id,
             output_bytes,
             reply_to_message_id=message_id,
+            reply_markup=reply_markup,
             read_timeout=20,
             write_timeout=None
         )
