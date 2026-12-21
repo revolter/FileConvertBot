@@ -130,7 +130,7 @@ async def message_file_handler(update: telegram.Update, context: telegram.ext.Co
     await convert_file(message, context)
 
 
-async def convert_file(message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+async def convert_file(message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE, should_send_as_plain_file: bool = False) -> None:
     chat = message.chat
     chat_type = chat.type
     bot = context.bot
@@ -453,11 +453,14 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_DOCUMENT)
 
+            should_have_file_button = isinstance(effective_attachment, telegram.Voice) and not should_send_as_plain_file
+
             await bot.send_document(
                 chat_id,
                 output_bytes,
-                disable_content_type_detection=should_skip_conversion,
+                disable_content_type_detection=should_skip_conversion or should_send_as_plain_file,
                 reply_to_message_id=message_id,
+                reply_markup=telegram_utils.get_file_reply_markup() if should_have_file_button else None,
                 read_timeout=20,
                 write_timeout=None
             )
@@ -801,7 +804,7 @@ async def send_plain_file(context: telegram.ext.ContextTypes.DEFAULT_TYPE, callb
     if replied_message is None:
         return
 
-    await convert_file(replied_message, context)
+    await convert_file(replied_message, context, should_send_as_plain_file=True)
 
 
 async def convert_to_rounded_video(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
