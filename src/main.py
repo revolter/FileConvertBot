@@ -584,10 +584,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
 
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.UPLOAD_VIDEO)
 
-            button = telegram.InlineKeyboardButton('File', callback_data=json.dumps({'output_type': constants.OutputType.FILE}))
-            reply_markup = telegram.InlineKeyboardMarkup([[button]])
-
-            await telegram_utils.send_rounded_video(bot, chat_id, message_id, output_bytes, reply_markup)
+            await telegram_utils.send_rounded_video(bot, chat_id, message_id, output_bytes, telegram_utils.get_file_reply_markup())
 
             return
 

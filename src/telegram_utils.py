@@ -7,6 +7,7 @@ import typing
 import telegram.ext
 import telegram.helpers
 
+import constants
 import utils
 
 
@@ -117,6 +118,12 @@ def get_rounded_video_reply_markup(chat_type: str) -> typing.Optional[telegram.I
         return None
 
     button = telegram.InlineKeyboardButton('Rounded', callback_data=json.dumps({}))
+
+    return telegram.InlineKeyboardMarkup([[button]])
+
+
+def get_file_reply_markup() -> telegram.InlineKeyboardMarkup:
+    button = telegram.InlineKeyboardButton('File', callback_data=json.dumps({'output_type': constants.OutputType.FILE}))
 
     return telegram.InlineKeyboardMarkup([[button]])
 
