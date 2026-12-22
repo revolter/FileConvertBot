@@ -227,7 +227,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         elif should_skip_conversion:
             output_type = constants.OutputType.FILE
 
-            await input_file.download_to_memory(out=output_bytes)
+            await telegram_utils.download_file(input_file, output_bytes)
 
             if input_file_name is not None:
                 output_bytes.name = input_file_name
@@ -247,7 +247,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                 output_bytes.name = f'{input_file_base_name}{input_file_extension}'
         elif isinstance(effective_attachment, telegram.Sticker):
             with io.BytesIO() as input_bytes:
-                await input_file.download_to_memory(out=input_bytes)
+                await telegram_utils.download_file(input_file, input_bytes)
 
                 try:
                     image: PIL.Image.Image = await asyncio.to_thread(PIL.Image.open, input_bytes)
@@ -319,7 +319,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
                             break
                         elif codec_name == 'opus':
-                            await input_file.download_to_memory(out=output_bytes)
+                            await telegram_utils.download_file(input_file, output_bytes)
 
                             output_type = constants.OutputType.AUDIO
 
@@ -329,7 +329,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
         if output_type == constants.OutputType.NONE:
             with io.BytesIO() as input_bytes:
-                await input_file.download_to_memory(out=input_bytes)
+                await telegram_utils.download_file(input_file, input_bytes)
 
                 input_bytes.seek(0)
 
@@ -632,7 +632,7 @@ async def message_rounded_video_handler(update: telegram.Update, context: telegr
     chat_id = chat.id
 
     with io.BytesIO() as output_bytes:
-        await input_file.download_to_memory(out=output_bytes)
+        await telegram_utils.download_file(input_file, output_bytes)
 
         output_bytes.seek(0)
 
