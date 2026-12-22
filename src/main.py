@@ -952,7 +952,10 @@ async def post_init(application: telegram.ext.Application) -> None:
 
     logger.info('Bot started. Press Ctrl-C to stop.')
 
-    await application.bot.send_message(ADMIN_USER_ID, 'Bot has started')
+    try:
+        await application.bot.send_message(ADMIN_USER_ID, 'Bot has started')
+    except telegram.error.TelegramError as error:
+        logger.error(f'Failed to send the startup message: {error}')
 
 
 def main() -> None:
