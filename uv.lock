@@ -350,6 +350,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "ffmpeg-python" },
+    { name = "httpx" },
     { name = "pdf2image" },
     { name = "peewee" },
     { name = "peewee-migrate" },
@@ -370,6 +371,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ffmpeg-python" },
+    { name = "httpx" },
     { name = "pdf2image" },
     { name = "peewee" },
     { name = "peewee-migrate" },

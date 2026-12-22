@@ -12,9 +12,11 @@ import sys
 import typing
 
 import ffmpeg
+import httpx
 import pdf2image
 import PIL
 import telegram.ext
+import telegram.request
 import telegram_utils
 import yt_dlp as youtube_dl
 
@@ -1068,7 +1070,14 @@ if __name__ == '__main__':
     application = (
         telegram.ext.Application.builder()
         .token(BOT_TOKEN)
-        .connection_pool_size(8)
+        .request(telegram.request.HTTPXRequest(
+            httpx_kwargs={
+                'transport': httpx.AsyncHTTPTransport(
+                    limits=httpx.Limits(max_connections=8),
+                    retries=3
+                )
+            }
+        ))
         .post_init(post_init)
         .build()
     )
