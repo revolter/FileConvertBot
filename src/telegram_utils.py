@@ -4,8 +4,10 @@ import io
 import json
 import typing
 
+import httpx
 import telegram.ext
 import telegram.helpers
+import tenacity
 
 import constants
 import utils
@@ -23,6 +25,19 @@ async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_i
         return False
 
     return True
+
+
+def is_dropped_download_error(error: BaseException) -> bool:
+    return isinstance(error.__cause__, (httpx.ReadError, httpx.ReadTimeout, httpx.RemoteProtocolError))
+
+
+@tenacity.retry(
+    retry=tenacity.retry_if_exception(is_dropped_download_error),
+    stop=tenacity.stop_after_attempt(4),
+    reraise=True
+)
+async def download_file(file: telegram.File, output_bytes: io.BytesIO) -> None:
+    await file.download_to_memory(out=output_bytes)
 
 
 async def ensure_size_under_limit(size: int, limit: int, message: telegram.Message, context: telegram.ext.ContextTypes.DEFAULT_TYPE, file_reference_text='File') -> bool:
