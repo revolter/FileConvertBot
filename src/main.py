@@ -196,14 +196,14 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
     input_file = await bot.get_file(input_file_id)
     input_file_url = input_file.file_path
 
-    probe = None
-
-    try:
-        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
-    except ffmpeg.Error:
-        pass
-
     with io.BytesIO() as output_bytes:
+        probe = None
+
+        try:
+            probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
+        except ffmpeg.Error:
+            pass
+
         output_type = constants.OutputType.NONE
         caption = None
         invalid_format = None
@@ -533,14 +533,14 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
     chat_id = chat.id
     input_file_url = input_file.file_path
 
-    probe = None
-
-    try:
-        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
-    except ffmpeg.Error:
-        pass
-
     with io.BytesIO() as output_bytes:
+        probe = None
+
+        try:
+            probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
+        except ffmpeg.Error:
+            pass
+
         output_type = constants.OutputType.NONE
 
         invalid_format = None
@@ -852,14 +852,14 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
     input_file = await bot.get_file(attachment_file_id)
     input_file_url = input_file.file_path
 
-    probe = None
-
-    try:
-        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
-    except ffmpeg.Error:
-        pass
-
     with io.BytesIO() as output_bytes:
+        probe = None
+
+        try:
+            probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
+        except ffmpeg.Error:
+            pass
+
         output_type = constants.OutputType.NONE
 
         invalid_format = None
