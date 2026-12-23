@@ -1077,6 +1077,7 @@ if __name__ == '__main__':
         .token(BOT_TOKEN)
         .defaults(telegram.ext.Defaults(block=False))
         .request(telegram.request.HTTPXRequest(
+            read_timeout=20,
             httpx_kwargs={
                 'transport': httpx.AsyncHTTPTransport(
                     limits=httpx.Limits(max_connections=8),
