@@ -998,11 +998,11 @@ def main() -> None:
     application.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
     application.add_handler(telegram.ext.CommandHandler('users', users_command_handler))
 
-    application.add_handler(telegram.ext.MessageHandler(message_file_filters, with_worker_limit(message_file_handler), block=False))
-    application.add_handler(telegram.ext.MessageHandler(video_filter, with_worker_limit(message_video_handler), block=False))
-    application.add_handler(telegram.ext.MessageHandler(rounded_video_filter, with_worker_limit(message_rounded_video_handler), block=False))
-    application.add_handler(telegram.ext.MessageHandler(message_text_filters, with_worker_limit(message_text_handler), block=False))
-    application.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler, block=False))
+    application.add_handler(telegram.ext.MessageHandler(message_file_filters, with_worker_limit(message_file_handler)))
+    application.add_handler(telegram.ext.MessageHandler(video_filter, with_worker_limit(message_video_handler)))
+    application.add_handler(telegram.ext.MessageHandler(rounded_video_filter, with_worker_limit(message_rounded_video_handler)))
+    application.add_handler(telegram.ext.MessageHandler(message_text_filters, with_worker_limit(message_text_handler)))
+    application.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler))
 
     application.add_error_handler(error_handler)
 
@@ -1075,6 +1075,7 @@ if __name__ == '__main__':
     application = (
         telegram.ext.Application.builder()
         .token(BOT_TOKEN)
+        .defaults(telegram.ext.Defaults(block=False))
         .request(telegram.request.HTTPXRequest(
             httpx_kwargs={
                 'transport': httpx.AsyncHTTPTransport(
