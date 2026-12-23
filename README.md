@@ -14,7 +14,8 @@ video files and photo messages to image files. It works in groups too!
 The bot currently runs as [@FileConvertBot](https://t.me/FileConvertBot).
 
 **All the processing is done in-memory, so no file is ever saved on the disk,
-not even temporary!**
+not even temporary! The download links of the files you send never show up in
+the terminal or in the logs either.**
 
 ## Getting Started
 

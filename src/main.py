@@ -23,6 +23,7 @@ import yt_dlp as youtube_dl
 import constants
 import custom_logger
 import database
+import memory_file_server
 import utils
 
 custom_logger.configure_root_logger()
@@ -196,11 +197,17 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
     input_file = await bot.get_file(input_file_id)
     input_file_url = input_file.file_path
 
-    with io.BytesIO() as output_bytes:
+    with (
+        io.BytesIO() as input_file_bytes,
+        await memory_file_server.serve_file(input_file_bytes) as memory_file_url,
+        io.BytesIO() as output_bytes
+    ):
+        await telegram_utils.download_file(input_file, input_file_bytes)
+
         probe = None
 
         try:
-            probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
+            probe = await asyncio.to_thread(ffmpeg.probe, memory_file_url)
         except ffmpeg.Error:
             pass
 
@@ -211,7 +218,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         if isinstance(effective_attachment, telegram.Voice):
             output_type = constants.OutputType.FILE
 
-            mp3_bytes = await asyncio.to_thread(utils.convert_to_mp3, input_file_url)
+            mp3_bytes = await asyncio.to_thread(utils.convert_to_mp3, memory_file_url)
 
             if not await telegram_utils.ensure_valid_converted_file(
                 file_bytes=mp3_bytes,
@@ -279,7 +286,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                     if codec_name in constants.VIDEO_CODEC_NAMES:
                         output_type = constants.OutputType.VIDEO
 
-                        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, input_file_url)
+                        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, memory_file_url)
 
                         if not await telegram_utils.ensure_valid_converted_file(
                             file_bytes=mp4_bytes,
@@ -305,7 +312,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                         if codec_name in constants.AUDIO_CODEC_NAMES:
                             output_type = constants.OutputType.AUDIO
 
-                            opus_bytes = await asyncio.to_thread(utils.convert_to_opus, input_file_url)
+                            opus_bytes = await asyncio.to_thread(utils.convert_to_opus, memory_file_url)
 
                             if not await telegram_utils.ensure_valid_converted_file(
                                 file_bytes=opus_bytes,
@@ -533,11 +540,17 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
     chat_id = chat.id
     input_file_url = input_file.file_path
 
-    with io.BytesIO() as output_bytes:
+    with (
+        io.BytesIO() as input_file_bytes,
+        await memory_file_server.serve_file(input_file_bytes) as memory_file_url,
+        io.BytesIO() as output_bytes
+    ):
+        await telegram_utils.download_file(input_file, input_file_bytes)
+
         probe = None
 
         try:
-            probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
+            probe = await asyncio.to_thread(ffmpeg.probe, memory_file_url)
         except ffmpeg.Error:
             pass
 
@@ -555,7 +568,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.ROUNDED_VIDEO
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, memory_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
@@ -852,11 +865,17 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
     input_file = await bot.get_file(attachment_file_id)
     input_file_url = input_file.file_path
 
-    with io.BytesIO() as output_bytes:
+    with (
+        io.BytesIO() as input_file_bytes,
+        await memory_file_server.serve_file(input_file_bytes) as memory_file_url,
+        io.BytesIO() as output_bytes
+    ):
+        await telegram_utils.download_file(input_file, input_file_bytes)
+
         probe = None
 
         try:
-            probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
+            probe = await asyncio.to_thread(ffmpeg.probe, memory_file_url)
         except ffmpeg.Error:
             pass
 
@@ -874,7 +893,7 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.ROUNDED_VIDEO
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, memory_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
