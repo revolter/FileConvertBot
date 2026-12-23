@@ -234,7 +234,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         elif should_skip_conversion:
             output_type = constants.OutputType.FILE
 
-            await telegram_utils.download_file(input_file, output_bytes)
+            output_bytes.write(input_file_bytes.getvalue())
 
             if input_file_name is not None:
                 output_bytes.name = input_file_name
@@ -253,26 +253,23 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
                 output_bytes.name = f'{input_file_base_name}{input_file_extension}'
         elif isinstance(effective_attachment, telegram.Sticker):
-            with io.BytesIO() as input_bytes:
-                await telegram_utils.download_file(input_file, input_bytes)
+            try:
+                image: PIL.Image.Image = await asyncio.to_thread(PIL.Image.open, input_file_bytes)
 
-                try:
-                    image: PIL.Image.Image = await asyncio.to_thread(PIL.Image.open, input_bytes)
+                with io.BytesIO() as image_bytes:
+                    await asyncio.to_thread(image.save, image_bytes, format='PNG')
 
-                    with io.BytesIO() as image_bytes:
-                        await asyncio.to_thread(image.save, image_bytes, format='PNG')
+                    output_bytes.write(image_bytes.getvalue())
 
-                        output_bytes.write(image_bytes.getvalue())
+                    output_type = constants.OutputType.PHOTO
 
-                        output_type = constants.OutputType.PHOTO
+                    sticker = message['sticker']
+                    emoji = sticker['emoji']
+                    set_name = sticker['set_name']
 
-                        sticker = message['sticker']
-                        emoji = sticker['emoji']
-                        set_name = sticker['set_name']
-
-                        caption = f'Sticker for the emoji "{emoji}" from the set "{set_name}"'
-                except Exception as error:
-                    logger.error(f'PIL error: {error}')
+                    caption = f'Sticker for the emoji "{emoji}" from the set "{set_name}"'
+            except Exception as error:
+                logger.error(f'PIL error: {error}')
         else:
             if probe:
                 for stream in probe['streams']:
@@ -324,7 +321,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
                             break
                         elif codec_name == 'opus':
-                            await telegram_utils.download_file(input_file, output_bytes)
+                            output_bytes.write(input_file_bytes.getvalue())
 
                             output_type = constants.OutputType.AUDIO
 
@@ -333,52 +330,49 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                         continue
 
         if output_type == constants.OutputType.NONE:
-            with io.BytesIO() as input_bytes:
-                await telegram_utils.download_file(input_file, input_bytes)
+            try:
+                pdf_bytes = input_file_bytes.getvalue()
+                size = await asyncio.to_thread(utils.get_pdf_page_render_size, pdf_bytes)
 
+                images = await asyncio.to_thread(
+                    pdf2image.convert_from_bytes,
+                    pdf_bytes,
+                    dpi=constants.PDF_RENDER_DPI,
+                    first_page=1,
+                    last_page=1,
+                    size=size
+                )
+                image = images[0]
+
+                with io.BytesIO() as image_bytes:
+                    await asyncio.to_thread(image.save, image_bytes, format='PNG')
+
+                    output_bytes.write(image_bytes.getvalue())
+
+                    if utils.fits_photo_limits(image.width, image.height):
+                        output_type = constants.OutputType.PHOTO
+                    else:
+                        output_type = constants.OutputType.FILE
+
+                        if input_file_name is not None:
+                            output_bytes.name = f'{os.path.splitext(input_file_name)[0]}.png'
+                        else:
+                            output_bytes.name = 'page_1.png'
+            except Exception as error:
+                logger.error(f'pdf2image error: {error}')
+
+            if output_type == constants.OutputType.NONE:
                 try:
-                    pdf_bytes = input_bytes.getvalue()
-                    size = await asyncio.to_thread(utils.get_pdf_page_render_size, pdf_bytes)
-
-                    images = await asyncio.to_thread(
-                        pdf2image.convert_from_bytes,
-                        pdf_bytes,
-                        dpi=constants.PDF_RENDER_DPI,
-                        first_page=1,
-                        last_page=1,
-                        size=size
-                    )
-                    image = images[0]
+                    image = await asyncio.to_thread(PIL.Image.open, input_file_bytes)
 
                     with io.BytesIO() as image_bytes:
-                        await asyncio.to_thread(image.save, image_bytes, format='PNG')
+                        await asyncio.to_thread(image.save, image_bytes, format='WEBP')
 
                         output_bytes.write(image_bytes.getvalue())
 
-                        if utils.fits_photo_limits(image.width, image.height):
-                            output_type = constants.OutputType.PHOTO
-                        else:
-                            output_type = constants.OutputType.FILE
-
-                            if input_file_name is not None:
-                                output_bytes.name = f'{os.path.splitext(input_file_name)[0]}.png'
-                            else:
-                                output_bytes.name = 'page_1.png'
+                        output_type = constants.OutputType.STICKER
                 except Exception as error:
-                    logger.error(f'pdf2image error: {error}')
-
-                if output_type == constants.OutputType.NONE:
-                    try:
-                        image = await asyncio.to_thread(PIL.Image.open, input_bytes)
-
-                        with io.BytesIO() as image_bytes:
-                            await asyncio.to_thread(image.save, image_bytes, format='WEBP')
-
-                            output_bytes.write(image_bytes.getvalue())
-
-                            output_type = constants.OutputType.STICKER
-                    except Exception as error:
-                        logger.error(f'PIL error: {error}')
+                    logger.error(f'PIL error: {error}')
 
         if output_type == constants.OutputType.NONE:
             if chat_type == telegram.Chat.PRIVATE:
