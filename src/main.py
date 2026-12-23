@@ -262,9 +262,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                     with io.BytesIO() as image_bytes:
                         await asyncio.to_thread(image.save, image_bytes, format='PNG')
 
-                        image_bytes.seek(0)
-
-                        output_bytes.write(image_bytes.read())
+                        output_bytes.write(image_bytes.getvalue())
 
                         output_type = constants.OutputType.PHOTO
 
@@ -338,10 +336,8 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
             with io.BytesIO() as input_bytes:
                 await telegram_utils.download_file(input_file, input_bytes)
 
-                input_bytes.seek(0)
-
                 try:
-                    pdf_bytes = input_bytes.read()
+                    pdf_bytes = input_bytes.getvalue()
                     size = await asyncio.to_thread(utils.get_pdf_page_render_size, pdf_bytes)
 
                     images = await asyncio.to_thread(
@@ -357,9 +353,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                     with io.BytesIO() as image_bytes:
                         await asyncio.to_thread(image.save, image_bytes, format='PNG')
 
-                        image_bytes.seek(0)
-
-                        output_bytes.write(image_bytes.read())
+                        output_bytes.write(image_bytes.getvalue())
 
                         if utils.fits_photo_limits(image.width, image.height):
                             output_type = constants.OutputType.PHOTO
@@ -380,9 +374,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                         with io.BytesIO() as image_bytes:
                             await asyncio.to_thread(image.save, image_bytes, format='WEBP')
 
-                            image_bytes.seek(0)
-
-                            output_bytes.write(image_bytes.read())
+                            output_bytes.write(image_bytes.getvalue())
 
                             output_type = constants.OutputType.STICKER
                     except Exception as error:
