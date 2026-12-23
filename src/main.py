@@ -23,6 +23,7 @@ import yt_dlp as youtube_dl
 import constants
 import custom_logger
 import database
+import memory_file_server
 import utils
 
 custom_logger.configure_root_logger()
@@ -196,14 +197,20 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
     input_file = await bot.get_file(input_file_id)
     input_file_url = input_file.file_path
 
-    probe = None
+    with (
+        io.BytesIO() as input_file_bytes,
+        await memory_file_server.serve_file(input_file_bytes) as memory_file_url,
+        io.BytesIO() as output_bytes
+    ):
+        await telegram_utils.download_file(input_file, input_file_bytes)
 
-    try:
-        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
-    except ffmpeg.Error:
-        pass
+        probe = None
 
-    with io.BytesIO() as output_bytes:
+        try:
+            probe = await asyncio.to_thread(ffmpeg.probe, memory_file_url)
+        except ffmpeg.Error:
+            pass
+
         output_type = constants.OutputType.NONE
         caption = None
         invalid_format = None
@@ -211,7 +218,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         if isinstance(effective_attachment, telegram.Voice):
             output_type = constants.OutputType.FILE
 
-            mp3_bytes = await asyncio.to_thread(utils.convert_to_mp3, input_file_url)
+            mp3_bytes = await asyncio.to_thread(utils.convert_to_mp3, memory_file_url)
 
             if not await telegram_utils.ensure_valid_converted_file(
                 file_bytes=mp3_bytes,
@@ -227,7 +234,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
         elif should_skip_conversion:
             output_type = constants.OutputType.FILE
 
-            await telegram_utils.download_file(input_file, output_bytes)
+            output_bytes.write(input_file_bytes.getvalue())
 
             if input_file_name is not None:
                 output_bytes.name = input_file_name
@@ -246,28 +253,23 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
                 output_bytes.name = f'{input_file_base_name}{input_file_extension}'
         elif isinstance(effective_attachment, telegram.Sticker):
-            with io.BytesIO() as input_bytes:
-                await telegram_utils.download_file(input_file, input_bytes)
+            try:
+                image: PIL.Image.Image = await asyncio.to_thread(PIL.Image.open, input_file_bytes)
 
-                try:
-                    image: PIL.Image.Image = await asyncio.to_thread(PIL.Image.open, input_bytes)
+                with io.BytesIO() as image_bytes:
+                    await asyncio.to_thread(image.save, image_bytes, format='PNG')
 
-                    with io.BytesIO() as image_bytes:
-                        await asyncio.to_thread(image.save, image_bytes, format='PNG')
+                    output_bytes.write(image_bytes.getvalue())
 
-                        image_bytes.seek(0)
+                    output_type = constants.OutputType.PHOTO
 
-                        output_bytes.write(image_bytes.read())
+                    sticker = message['sticker']
+                    emoji = sticker['emoji']
+                    set_name = sticker['set_name']
 
-                        output_type = constants.OutputType.PHOTO
-
-                        sticker = message['sticker']
-                        emoji = sticker['emoji']
-                        set_name = sticker['set_name']
-
-                        caption = f'Sticker for the emoji "{emoji}" from the set "{set_name}"'
-                except Exception as error:
-                    logger.error(f'PIL error: {error}')
+                    caption = f'Sticker for the emoji "{emoji}" from the set "{set_name}"'
+            except Exception as error:
+                logger.error(f'PIL error: {error}')
         else:
             if probe:
                 for stream in probe['streams']:
@@ -279,7 +281,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                     if codec_name in constants.VIDEO_CODEC_NAMES:
                         output_type = constants.OutputType.VIDEO
 
-                        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, input_file_url)
+                        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, memory_file_url)
 
                         if not await telegram_utils.ensure_valid_converted_file(
                             file_bytes=mp4_bytes,
@@ -305,7 +307,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                         if codec_name in constants.AUDIO_CODEC_NAMES:
                             output_type = constants.OutputType.AUDIO
 
-                            opus_bytes = await asyncio.to_thread(utils.convert_to_opus, input_file_url)
+                            opus_bytes = await asyncio.to_thread(utils.convert_to_opus, memory_file_url)
 
                             if not await telegram_utils.ensure_valid_converted_file(
                                 file_bytes=opus_bytes,
@@ -319,7 +321,7 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
                             break
                         elif codec_name == 'opus':
-                            await telegram_utils.download_file(input_file, output_bytes)
+                            output_bytes.write(input_file_bytes.getvalue())
 
                             output_type = constants.OutputType.AUDIO
 
@@ -328,58 +330,49 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                         continue
 
         if output_type == constants.OutputType.NONE:
-            with io.BytesIO() as input_bytes:
-                await telegram_utils.download_file(input_file, input_bytes)
+            try:
+                pdf_bytes = input_file_bytes.getvalue()
+                size = await asyncio.to_thread(utils.get_pdf_page_render_size, pdf_bytes)
 
-                input_bytes.seek(0)
+                images = await asyncio.to_thread(
+                    pdf2image.convert_from_bytes,
+                    pdf_bytes,
+                    dpi=constants.PDF_RENDER_DPI,
+                    first_page=1,
+                    last_page=1,
+                    size=size
+                )
+                image = images[0]
 
+                with io.BytesIO() as image_bytes:
+                    await asyncio.to_thread(image.save, image_bytes, format='PNG')
+
+                    output_bytes.write(image_bytes.getvalue())
+
+                    if utils.fits_photo_limits(image.width, image.height):
+                        output_type = constants.OutputType.PHOTO
+                    else:
+                        output_type = constants.OutputType.FILE
+
+                        if input_file_name is not None:
+                            output_bytes.name = f'{os.path.splitext(input_file_name)[0]}.png'
+                        else:
+                            output_bytes.name = 'page_1.png'
+            except Exception as error:
+                logger.error(f'pdf2image error: {error}')
+
+            if output_type == constants.OutputType.NONE:
                 try:
-                    pdf_bytes = input_bytes.read()
-                    size = await asyncio.to_thread(utils.get_pdf_page_render_size, pdf_bytes)
-
-                    images = await asyncio.to_thread(
-                        pdf2image.convert_from_bytes,
-                        pdf_bytes,
-                        dpi=constants.PDF_RENDER_DPI,
-                        first_page=1,
-                        last_page=1,
-                        size=size
-                    )
-                    image = images[0]
+                    image = await asyncio.to_thread(PIL.Image.open, input_file_bytes)
 
                     with io.BytesIO() as image_bytes:
-                        await asyncio.to_thread(image.save, image_bytes, format='PNG')
+                        await asyncio.to_thread(image.save, image_bytes, format='WEBP')
 
-                        image_bytes.seek(0)
+                        output_bytes.write(image_bytes.getvalue())
 
-                        output_bytes.write(image_bytes.read())
-
-                        if utils.fits_photo_limits(image.width, image.height):
-                            output_type = constants.OutputType.PHOTO
-                        else:
-                            output_type = constants.OutputType.FILE
-
-                            if input_file_name is not None:
-                                output_bytes.name = f'{os.path.splitext(input_file_name)[0]}.png'
-                            else:
-                                output_bytes.name = 'page_1.png'
+                        output_type = constants.OutputType.STICKER
                 except Exception as error:
-                    logger.error(f'pdf2image error: {error}')
-
-                if output_type == constants.OutputType.NONE:
-                    try:
-                        image = await asyncio.to_thread(PIL.Image.open, input_bytes)
-
-                        with io.BytesIO() as image_bytes:
-                            await asyncio.to_thread(image.save, image_bytes, format='WEBP')
-
-                            image_bytes.seek(0)
-
-                            output_bytes.write(image_bytes.read())
-
-                            output_type = constants.OutputType.STICKER
-                    except Exception as error:
-                        logger.error(f'PIL error: {error}')
+                    logger.error(f'PIL error: {error}')
 
         if output_type == constants.OutputType.NONE:
             if chat_type == telegram.Chat.PRIVATE:
@@ -533,14 +526,20 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
     chat_id = chat.id
     input_file_url = input_file.file_path
 
-    probe = None
+    with (
+        io.BytesIO() as input_file_bytes,
+        await memory_file_server.serve_file(input_file_bytes) as memory_file_url,
+        io.BytesIO() as output_bytes
+    ):
+        await telegram_utils.download_file(input_file, input_file_bytes)
 
-    try:
-        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
-    except ffmpeg.Error:
-        pass
+        probe = None
 
-    with io.BytesIO() as output_bytes:
+        try:
+            probe = await asyncio.to_thread(ffmpeg.probe, memory_file_url)
+        except ffmpeg.Error:
+            pass
+
         output_type = constants.OutputType.NONE
 
         invalid_format = None
@@ -555,7 +554,7 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.ROUNDED_VIDEO
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, memory_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,
@@ -852,14 +851,20 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
     input_file = await bot.get_file(attachment_file_id)
     input_file_url = input_file.file_path
 
-    probe = None
+    with (
+        io.BytesIO() as input_file_bytes,
+        await memory_file_server.serve_file(input_file_bytes) as memory_file_url,
+        io.BytesIO() as output_bytes
+    ):
+        await telegram_utils.download_file(input_file, input_file_bytes)
 
-    try:
-        probe = await asyncio.to_thread(ffmpeg.probe, input_file_url)
-    except ffmpeg.Error:
-        pass
+        probe = None
 
-    with io.BytesIO() as output_bytes:
+        try:
+            probe = await asyncio.to_thread(ffmpeg.probe, memory_file_url)
+        except ffmpeg.Error:
+            pass
+
         output_type = constants.OutputType.NONE
 
         invalid_format = None
@@ -874,7 +879,7 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
                 if codec_name in constants.VIDEO_CODEC_NAMES:
                     output_type = constants.OutputType.ROUNDED_VIDEO
 
-                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, input_file_url)
+                    mp4_bytes = await asyncio.to_thread(utils.convert_to_rounded_video, memory_file_url)
 
                     if not await telegram_utils.ensure_valid_converted_file(
                         file_bytes=mp4_bytes,

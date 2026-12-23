@@ -24,6 +24,7 @@ class GlobalConfig:
         'database.py',
         'utils.py',
         'telegram_utils.py',
+        'memory_file_server.py',
         'constants.py',
 
         'custom_logger.py',
