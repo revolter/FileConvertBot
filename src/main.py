@@ -678,6 +678,9 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
     if input_link is None:
         input_link = text
 
+    if chat_type == telegram.Chat.PRIVATE:
+        await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
+
     with io.BytesIO() as output_bytes:
         caption = None
         video_url = None
