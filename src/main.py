@@ -783,9 +783,14 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     output_type = callback_data.get('output_type')
 
     if output_type == constants.OutputType.FILE:
-        await callback_query.answer('Sending the file…')
+        answer_text = 'Sending the file…'
     else:
-        await callback_query.answer('Converting…')
+        answer_text = 'Converting…'
+
+    try:
+        await callback_query.answer(answer_text)
+    except telegram.error.TelegramError as error:
+        logger.error(f'Failed to answer the button tap: {error}')
 
     async with worker_semaphore:
         if output_type == constants.OutputType.FILE:
