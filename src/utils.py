@@ -83,7 +83,7 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
         return (
             ffmpeg
                 .input(input_video_url)
-                .output('pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+                .output('pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
                 .global_args('-nostdin')
                 .run(capture_stdout=True)
         )[0]
@@ -93,7 +93,7 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
 
         return (
             ffmpeg
-                .output(input_video, input_audio, 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
+                .output(input_video, input_audio, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
                 .global_args('-nostdin')
                 .run(capture_stdout=True)
         )[0]
