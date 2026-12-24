@@ -35,6 +35,24 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     return len(streams) > 0
 
 
+def get_video_dimensions(video_url: str) -> typing.Tuple[typing.Optional[int], typing.Optional[int]]:
+    try:
+        info = ffmpeg.probe(video_url, select_streams='v:0', show_entries='stream=width,height')
+    except ffmpeg.Error as error:
+        logger.error(f'ffprobe error: {error}')
+
+        return None, None
+
+    streams = info.get('streams', [])
+
+    if len(streams) == 0:
+        return None, None
+
+    stream = streams[0]
+
+    return stream['width'], stream['height']
+
+
 def log_ffmpeg_errors(function: typing.Callable[..., typing.Optional[bytes]]) -> typing.Callable[..., typing.Optional[bytes]]:
     @functools.wraps(function)
     def wrapper(*args: typing.Any, **kwargs: typing.Any) -> typing.Optional[bytes]:

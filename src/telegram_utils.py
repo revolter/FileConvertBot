@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import asyncio
 import io
 import json
 import typing
@@ -10,6 +11,7 @@ import telegram.helpers
 import tenacity
 
 import constants
+import memory_file_server
 import utils
 
 
@@ -144,9 +146,14 @@ def get_file_reply_markup() -> telegram.InlineKeyboardMarkup:
 
 
 async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], reply_markup: typing.Optional[telegram.InlineKeyboardMarkup]) -> None:
+    with await memory_file_server.serve_file(output_bytes) as memory_file_url:
+        width, height = await asyncio.to_thread(utils.get_video_dimensions, memory_file_url)
+
     await bot.send_video(
         chat_id,
         output_bytes,
+        width=width,
+        height=height,
         caption=caption,
         supports_streaming=True,
         reply_to_message_id=message_id,
