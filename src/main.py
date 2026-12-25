@@ -14,7 +14,8 @@ import typing
 import ffmpeg
 import httpx
 import pdf2image
-import PIL
+import PIL.Image
+import PIL.ImageOps
 import telegram.ext
 import telegram.request
 import telegram_utils
@@ -364,6 +365,10 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
             if output_type == constants.OutputType.NONE:
                 try:
                     image = await asyncio.to_thread(PIL.Image.open, input_file_bytes)
+
+                    # The EXIF orientation isn't kept in the sticker, so the pixels are
+                    # rotated instead.
+                    await asyncio.to_thread(PIL.ImageOps.exif_transpose, image, in_place=True)
 
                     with io.BytesIO() as image_bytes:
                         await asyncio.to_thread(image.save, image_bytes, format='WEBP')
