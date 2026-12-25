@@ -20,6 +20,12 @@ MAX_PDF_PAGE_SIZE = 2560
 MAX_PHOTO_SIDES_RATIO = 20
 MAX_PHOTO_SIDES_SUM = 10000
 
+# Telegram shows a flat line for voice messages that are bigger than about 1 MB.
+# Some room is left, because the file can end up a bit bigger than computed.
+MAX_VOICE_MESSAGE_SIZE = 950 * 1000
+MIN_VOICE_MESSAGE_BITRATE = 32 * 1000
+MAX_VOICE_MESSAGE_BITRATE = 96 * 1000
+
 AUDIO_CODEC_NAMES = ['aac', 'mp3']
 
 VIDEO_CODEC_NAMES = ['h264', 'hevc', 'mpeg4', 'vp6', 'vp8']
