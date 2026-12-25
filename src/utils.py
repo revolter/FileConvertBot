@@ -35,6 +35,22 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     return len(streams) > 0
 
 
+def get_audio_duration(audio_url: str) -> typing.Optional[int]:
+    try:
+        info = ffmpeg.probe(audio_url, show_entries='format=duration')
+    except ffmpeg.Error as error:
+        logger.error(f'ffprobe error: {error}')
+
+        return None
+
+    duration = info.get('format', {}).get('duration')
+
+    if duration is None:
+        return None
+
+    return round(float(duration))
+
+
 def get_video_dimensions(video_url: str) -> typing.Tuple[typing.Optional[int], typing.Optional[int]]:
     try:
         info = ffmpeg.probe(video_url, select_streams='v:0', show_entries='stream=width,height')
