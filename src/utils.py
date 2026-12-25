@@ -6,6 +6,7 @@ import typing
 
 import pdf2image
 import ffmpeg
+import telegram.constants
 
 import constants
 
@@ -61,6 +62,15 @@ def get_voice_message_bitrate(duration: typing.Optional[int]) -> typing.Optional
         return None
 
     return min(bitrate, constants.MAX_VOICE_MESSAGE_BITRATE)
+
+
+def should_convert_opus(input_audio_url: str, file_size: int) -> bool:
+    if file_size <= telegram.constants.FileSizeLimit.VOICE_NOTE_FILE_SIZE:
+        return False
+
+    duration = get_audio_duration(input_audio_url)
+
+    return get_voice_message_bitrate(duration) is not None
 
 
 def get_video_dimensions(video_url: str) -> typing.Tuple[typing.Optional[int], typing.Optional[int]]:
