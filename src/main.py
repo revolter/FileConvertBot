@@ -14,7 +14,7 @@ import typing
 import ffmpeg
 import httpx
 import pdf2image
-import PIL
+import PIL.Image
 import telegram.ext
 import telegram.request
 import telegram_utils
