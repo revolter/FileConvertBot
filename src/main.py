@@ -305,7 +305,10 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
                         if codec_name is not None:
                             invalid_format = codec_name
 
-                        if codec_name in constants.AUDIO_CODEC_NAMES:
+                        if codec_name in constants.AUDIO_CODEC_NAMES or (
+                            codec_name == 'opus' and
+                            await asyncio.to_thread(utils.should_convert_opus, memory_file_url, file_size)
+                        ):
                             output_type = constants.OutputType.AUDIO
 
                             opus_bytes = await asyncio.to_thread(utils.convert_to_opus, memory_file_url)

@@ -116,10 +116,14 @@ async def send_error_message(update: telegram.Update, context: telegram.ext.Cont
 
 
 async def send_voice(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str]) -> None:
+    with await memory_file_server.serve_file(output_bytes) as memory_file_url:
+        duration = await asyncio.to_thread(utils.get_audio_duration, memory_file_url)
+
     try:
         await bot.send_voice(
             chat_id,
             output_bytes,
+            duration=duration,
             caption=caption,
             reply_to_message_id=message_id,
             read_timeout=20,

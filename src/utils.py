@@ -6,6 +6,7 @@ import typing
 
 import pdf2image
 import ffmpeg
+import telegram.constants
 
 import constants
 
@@ -33,6 +34,43 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     streams = info.get('streams', [])
 
     return len(streams) > 0
+
+
+def get_audio_duration(audio_url: str) -> typing.Optional[int]:
+    try:
+        info = ffmpeg.probe(audio_url, show_entries='format=duration')
+    except ffmpeg.Error as error:
+        logger.error(f'ffprobe error: {error}')
+
+        return None
+
+    duration = info.get('format', {}).get('duration')
+
+    if duration is None:
+        return None
+
+    return round(float(duration))
+
+
+def get_voice_message_bitrate(duration: typing.Optional[int]) -> typing.Optional[int]:
+    if not duration:
+        return None
+
+    bitrate = constants.MAX_VOICE_MESSAGE_SIZE * 8 // duration
+
+    if bitrate < constants.MIN_VOICE_MESSAGE_BITRATE:
+        return None
+
+    return min(bitrate, constants.MAX_VOICE_MESSAGE_BITRATE)
+
+
+def should_convert_opus(input_audio_url: str, file_size: int) -> bool:
+    if file_size <= telegram.constants.FileSizeLimit.VOICE_NOTE_FILE_SIZE:
+        return False
+
+    duration = get_audio_duration(input_audio_url)
+
+    return get_voice_message_bitrate(duration) is not None
 
 
 def get_video_dimensions(video_url: str) -> typing.Tuple[typing.Optional[int], typing.Optional[int]]:
@@ -67,11 +105,15 @@ def log_ffmpeg_errors(function: typing.Callable[..., typing.Optional[bytes]]) ->
 
 
 @log_ffmpeg_errors
-def convert_to_opus(input_audio_url: typing.Optional[str]) -> typing.Optional[bytes]:
+def convert_to_opus(input_audio_url: str) -> typing.Optional[bytes]:
+    duration = get_audio_duration(input_audio_url)
+    bitrate = get_voice_message_bitrate(duration)
+    bitrate_options = {'audio_bitrate': bitrate, 'vbr': 'constrained'} if bitrate is not None else {}
+
     return (
         ffmpeg
             .input(input_audio_url)
-            .output('pipe:', format='opus', strict='-2')
+            .output('pipe:', format='opus', strict='-2', **bitrate_options)
             .global_args('-nostdin')
             .run(capture_stdout=True)
     )[0]
