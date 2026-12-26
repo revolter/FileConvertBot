@@ -19,7 +19,7 @@ import PIL.ImageOps
 import telegram.ext
 import telegram.request
 import telegram_utils
-import yt_dlp as youtube_dl
+import yt_dlp
 
 import constants
 import custom_logger
@@ -700,7 +700,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
                 'no_color': True
             }
 
-            with youtube_dl.YoutubeDL(yt_dl_options) as yt_dl:
+            with yt_dlp.YoutubeDL(yt_dl_options) as yt_dl:
                 video_info = await asyncio.to_thread(yt_dl.extract_info, input_link, download=False)
 
             if 'entries' in video_info:
