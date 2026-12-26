@@ -7,17 +7,29 @@ import typing
 import pdf2image
 import ffmpeg
 import telegram.constants
+import yt_dlp
 
 import constants
 
 logger = logging.getLogger(__name__)
 
 
-def get_file_size(video_data: typing.Dict[str, typing.Any]) -> typing.Optional[int]:
+def get_link_input_options(yt_dl: yt_dlp.YoutubeDL) -> typing.Dict[str, str]:
+    # Some websites, like TikTok, refuse to send the video without the cookies
+    # that they set when yt-dlp opened the page.
+    cookies = ''.join(
+        f'{cookie.name}={cookie.value}; path={cookie.path}; domain={cookie.domain};\r\n'
+        for cookie in yt_dl.cookiejar
+    )
+
+    return {'cookies': cookies} if cookies else {}
+
+
+def get_file_size(video_data: typing.Dict[str, typing.Any], **input_options: str) -> typing.Optional[int]:
     if video_data.get('protocol') in ['m3u8', 'm3u8_native']:
         return None
 
-    info = ffmpeg.probe(video_data['url'], show_entries='format=size')
+    info = ffmpeg.probe(video_data['url'], show_entries='format=size', **input_options)
     size = info.get('format', {}).get('size')
 
     if size is None:
@@ -120,18 +132,18 @@ def convert_to_opus(input_audio_url: str) -> typing.Optional[bytes]:
 
 
 @log_ffmpeg_errors
-def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typing.Optional[str] = None) -> typing.Optional[bytes]:
+def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typing.Optional[str] = None, **input_options: str) -> typing.Optional[bytes]:
     if input_audio_url is None:
         return (
             ffmpeg
-                .input(input_video_url)
+                .input(input_video_url, **input_options)
                 .output('pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
                 .global_args('-nostdin')
                 .run(capture_stdout=True)
         )[0]
     else:
-        input_video = ffmpeg.input(input_video_url)
-        input_audio = ffmpeg.input(input_audio_url)
+        input_video = ffmpeg.input(input_video_url, **input_options)
+        input_audio = ffmpeg.input(input_audio_url, **input_options)
 
         return (
             ffmpeg

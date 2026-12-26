@@ -19,7 +19,7 @@ import PIL.ImageOps
 import telegram.ext
 import telegram.request
 import telegram_utils
-import yt_dlp as youtube_dl
+import yt_dlp
 
 import constants
 import custom_logger
@@ -693,6 +693,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
         caption = None
         video_url = None
         audio_url = None
+        input_options: typing.Dict[str, str] = {}
 
         try:
             yt_dl_options = {
@@ -700,8 +701,9 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
                 'no_color': True
             }
 
-            with youtube_dl.YoutubeDL(yt_dl_options) as yt_dl:
+            with yt_dlp.YoutubeDL(yt_dl_options) as yt_dl:
                 video_info = await asyncio.to_thread(yt_dl.extract_info, input_link, download=False)
+                input_options = utils.get_link_input_options(yt_dl)
 
             if 'entries' in video_info:
                 video = video_info['entries'][0]
@@ -728,10 +730,10 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
                 audio_url = audio_data['url']
 
                 if file_size is None:
-                    file_size = await asyncio.to_thread(utils.get_file_size, video_data)
+                    file_size = await asyncio.to_thread(utils.get_file_size, video_data, **input_options)
             elif 'url' in video:
                 video_url = video['url']
-                file_size = await asyncio.to_thread(utils.get_file_size, video)
+                file_size = await asyncio.to_thread(utils.get_file_size, video, **input_options)
 
             if file_size is not None:
                 if not await telegram_utils.ensure_size_under_limit(file_size, telegram.constants.FileSizeLimit.FILESIZE_UPLOAD, message, context):
@@ -750,7 +752,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
 
             return
 
-        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, video_url, audio_url)
+        mp4_bytes = await asyncio.to_thread(utils.convert_to_mp4, video_url, audio_url, **input_options)
 
         if not await telegram_utils.ensure_valid_converted_file(
             file_bytes=mp4_bytes,
