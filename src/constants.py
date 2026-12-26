@@ -34,6 +34,16 @@ VIDEO_CODEC_NAMES = ['h264', 'hevc', 'mpeg4', 'vp6', 'vp8']
 # sometimes ignores, showing them stretched.
 SQUARE_PIXELS_FILTER = "scale='if(eq(sar, 1), iw, trunc(iw * sar / 2) * 2)':ih, setsar=1"
 
+# Only the links that contain one of these are converted in groups. The other
+# YouTube videos aren't included, because they can be played inside Telegram.
+GROUP_LINK_WEBSITES = [
+    'facebook.com/',
+    'fb.watch/',
+    'instagram.com/',
+    'tiktok.com/',
+    'youtube.com/shorts/'
+]
+
 ROUNDED_VIDEO_CROP_OFFSET_PARAMS = 'abs(in_w - in_h) / 2'
 ROUNDED_VIDEO_CROP_SIZE_PARAMS = 'min(in_w, in_h)'
 ROUNDED_VIDEO_SCALE_SIZE_PARAMS = 'min(min(in_w, in_h), {})'.format(MAX_ROUNDED_VIDEO_SIZE)
