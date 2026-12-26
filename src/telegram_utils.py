@@ -117,7 +117,7 @@ async def send_error_message(update: telegram.Update, context: telegram.ext.Cont
 
 async def send_voice(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str]) -> None:
     with await memory_file_server.serve_file(output_bytes) as memory_file_url:
-        duration = await asyncio.to_thread(utils.get_audio_duration, memory_file_url)
+        duration = await asyncio.to_thread(utils.get_duration, memory_file_url)
 
     try:
         await bot.send_voice(
@@ -151,11 +151,13 @@ def get_file_reply_markup() -> telegram.InlineKeyboardMarkup:
 
 async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, caption: typing.Optional[str], reply_markup: typing.Optional[telegram.InlineKeyboardMarkup]) -> None:
     with await memory_file_server.serve_file(output_bytes) as memory_file_url:
+        duration = await asyncio.to_thread(utils.get_duration, memory_file_url)
         width, height = await asyncio.to_thread(utils.get_video_dimensions, memory_file_url)
 
     await bot.send_video(
         chat_id,
         output_bytes,
+        duration=duration,
         width=width,
         height=height,
         caption=caption,
@@ -168,10 +170,14 @@ async def send_video(bot: telegram.Bot, chat_id: int, message_id: int, output_by
 
 
 async def send_rounded_video(bot: telegram.Bot, chat_id: int, message_id: int, output_bytes: io.BytesIO, reply_markup: typing.Optional[telegram.InlineKeyboardMarkup] = None) -> None:
+    with await memory_file_server.serve_file(output_bytes) as memory_file_url:
+        duration = await asyncio.to_thread(utils.get_duration, memory_file_url)
+
     try:
         await bot.send_video_note(
             chat_id,
             output_bytes,
+            duration=duration,
             reply_to_message_id=message_id,
             reply_markup=reply_markup,
             read_timeout=20,

@@ -36,9 +36,9 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     return len(streams) > 0
 
 
-def get_audio_duration(audio_url: str) -> typing.Optional[int]:
+def get_duration(media_url: str) -> typing.Optional[int]:
     try:
-        info = ffmpeg.probe(audio_url, show_entries='format=duration')
+        info = ffmpeg.probe(media_url, show_entries='format=duration')
     except ffmpeg.Error as error:
         logger.error(f'ffprobe error: {error}')
 
@@ -68,7 +68,7 @@ def should_convert_opus(input_audio_url: str, file_size: int) -> bool:
     if file_size <= telegram.constants.FileSizeLimit.VOICE_NOTE_FILE_SIZE:
         return False
 
-    duration = get_audio_duration(input_audio_url)
+    duration = get_duration(input_audio_url)
 
     return get_voice_message_bitrate(duration) is not None
 
@@ -106,7 +106,7 @@ def log_ffmpeg_errors(function: typing.Callable[..., typing.Optional[bytes]]) ->
 
 @log_ffmpeg_errors
 def convert_to_opus(input_audio_url: str) -> typing.Optional[bytes]:
-    duration = get_audio_duration(input_audio_url)
+    duration = get_duration(input_audio_url)
     bitrate = get_voice_message_bitrate(duration)
     bitrate_options = {'audio_bitrate': bitrate, 'vbr': 'constrained'} if bitrate is not None else {}
 
