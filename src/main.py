@@ -662,16 +662,10 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
     chat_type = chat.type
     bot = context.bot
 
-    if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
-        return
-
     message_id = message.message_id
     chat_id = chat.id
     user = message.from_user
     entities = message.parse_entities()
-
-    if user is not None:
-        await create_or_update_user(bot, user)
 
     valid_entities = {
         entity: text for entity, text in entities.items() if entity.type in [telegram.MessageEntity.URL, telegram.MessageEntity.TEXT_LINK]
@@ -685,6 +679,15 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
 
     if input_link is None:
         input_link = text
+
+    if chat_type != telegram.Chat.PRIVATE and not utils.is_short_video_link(input_link):
+        return
+
+    if cli_args.debug and not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+        return
+
+    if user is not None:
+        await create_or_update_user(bot, user)
 
     if chat_type == telegram.Chat.PRIVATE:
         await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
@@ -742,13 +745,14 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
         except Exception as error:
             logger.error(f'youtube-dl error: {error}')
 
-        if chat_type == telegram.Chat.PRIVATE and (caption is None or video_url is None):
-            await bot.send_message(
-                chat_id,
-                'No video found on this link.',
-                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
-                reply_to_message_id=message_id
-            )
+        if caption is None or video_url is None:
+            if chat_type == telegram.Chat.PRIVATE:
+                await bot.send_message(
+                    chat_id,
+                    'No video found on this link.',
+                    link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
+                    reply_to_message_id=message_id
+                )
 
             return
 
@@ -1000,7 +1004,10 @@ def main() -> None:
     )
 
     message_text_filters = (
-        telegram.ext.filters.ChatType.PRIVATE & (
+        (
+            telegram.ext.filters.ChatType.PRIVATE |
+            telegram.ext.filters.ChatType.GROUPS
+        ) & (
             telegram.ext.filters.TEXT & (
                 telegram.ext.filters.Entity(telegram.MessageEntity.URL) |
                 telegram.ext.filters.Entity(telegram.MessageEntity.TEXT_LINK)

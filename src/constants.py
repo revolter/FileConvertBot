@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import datetime
+import re
 
 LOGS_FORMAT = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 
@@ -33,6 +34,19 @@ VIDEO_CODEC_NAMES = ['h264', 'hevc', 'mpeg4', 'vp6', 'vp8']
 # Some videos are stored with pixels that aren't square, which Telegram
 # sometimes ignores, showing them stretched.
 SQUARE_PIXELS_FILTER = "scale='if(eq(sar, 1), iw, trunc(iw * sar / 2) * 2)':ih, setsar=1"
+
+# The links that are converted in groups. All the other ones are ignored there.
+SHORT_VIDEO_LINK_PATTERN = re.compile(
+    r'(https?://)?([\w-]+\.)*('
+    r'tiktok\.com/@[\w.-]*/video/|'
+    r'tiktok\.com/t/|'
+    r'(vm|vt)\.tiktok\.com/|'
+    r'instagram\.com/([\w.]+/)?reels?/|'
+    r'facebook\.com/(reel|share/r)/|'
+    r'youtube\.com/shorts/'
+    r')[\w-]',
+    re.IGNORECASE
+)
 
 ROUNDED_VIDEO_CROP_OFFSET_PARAMS = 'abs(in_w - in_h) / 2'
 ROUNDED_VIDEO_CROP_SIZE_PARAMS = 'min(in_w, in_h)'

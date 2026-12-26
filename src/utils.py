@@ -14,6 +14,10 @@ import constants
 logger = logging.getLogger(__name__)
 
 
+def is_short_video_link(link: str) -> bool:
+    return constants.SHORT_VIDEO_LINK_PATTERN.match(link) is not None
+
+
 def get_link_input_options(yt_dl: yt_dlp.YoutubeDL) -> typing.Dict[str, str]:
     # Some websites, like TikTok, refuse to send the video without the cookies
     # that they set when yt-dlp opened the page.
