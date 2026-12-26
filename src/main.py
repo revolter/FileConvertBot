@@ -699,7 +699,8 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
             yt_dl_options = {
                 'logger': logger,
                 'no_color': True,
-                'noplaylist': True
+                'noplaylist': True,
+                'playlist_items': '1'
             }
 
             with yt_dlp.YoutubeDL(yt_dl_options) as yt_dl:
