@@ -54,6 +54,23 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     return len(streams) > 0
 
 
+def should_copy_video(video_url: typing.Optional[str], **input_options: str) -> bool:
+    info = ffmpeg.probe(
+        video_url,
+        select_streams='v',
+        show_entries='format=:streams=codec_name,sample_aspect_ratio:stream_side_data=rotation',
+        **input_options
+    )
+    streams = info.get('streams', [])
+
+    return all(
+        stream.get('codec_name') == 'h264'
+        and stream.get('sample_aspect_ratio', '1:1') == '1:1'
+        and not any(side_data.get('rotation') for side_data in stream.get('side_data_list', []))
+        for stream in streams
+    )
+
+
 def should_copy_audio(media_url: typing.Optional[str], **input_options: str) -> bool:
     info = ffmpeg.probe(media_url, select_streams='a', show_entries='format=:streams=codec_name', **input_options)
     streams = info.get('streams', [])
@@ -195,6 +212,11 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
         input_audio = ffmpeg.input(input_audio_url, **input_options)
         inputs = [input_video, input_audio]
 
+    if should_copy_video(input_video_url, **input_options):
+        video_options = {'vcodec': 'copy'}
+    else:
+        video_options = {'vf': constants.SQUARE_PIXELS_FILTER}
+
     if should_copy_audio(input_audio_url or input_video_url, **input_options):
         audio_options = {'acodec': 'copy', 'bsf:a': 'aac_adtstoasc'}
     else:
@@ -202,7 +224,7 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
 
     fragmented_mp4_bytes = (
         ffmpeg
-            .output(*inputs, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+delay_moov', strict='-2', **audio_options)
+            .output(*inputs, 'pipe:', format='mp4', movflags='frag_keyframe+delay_moov', strict='-2', **video_options, **audio_options)
             .global_args('-nostdin')
             .run(capture_stdout=True)
     )[0]
