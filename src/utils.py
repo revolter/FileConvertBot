@@ -223,8 +223,12 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
         audio_options = {}
 
     output_options = {**video_options, **audio_options}
+    mp4_bytes = create_mp4_bytes(inputs, **output_options)
 
-    return create_mp4_bytes(inputs, **output_options)
+    if 'vcodec' in video_options and len(mp4_bytes) > telegram.constants.FileSizeLimit.FILESIZE_UPLOAD:
+        return create_mp4_bytes(inputs, vf=constants.SQUARE_PIXELS_FILTER, **audio_options)
+
+    return mp4_bytes
 
 
 def create_mp4_bytes(inputs: typing.List[ffmpeg.nodes.FilterableStream], **output_options: str) -> bytes:
