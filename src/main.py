@@ -696,6 +696,7 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
         caption = None
         video_url = None
         audio_url = None
+        error_text = None
         input_options: typing.Dict[str, str] = {}
 
         try:
@@ -745,13 +746,22 @@ async def message_text_handler(update: telegram.Update, context: telegram.ext.Co
                     return
 
         except Exception as error:
-            logger.error(f'youtube-dl error: {error}')
+            error_text = str(error)
+
+            logger.error(f'youtube-dl error: {error_text}')
 
         if caption is None or video_url is None:
             if chat_type == telegram.Chat.PRIVATE:
+                # YouTube asks some servers to "Sign in to confirm you're not a
+                # bot", instead of sending them the video.
+                if error_text is not None and 'not a bot' in error_text:
+                    reply_text = 'YouTube blocked the bot from getting this video.'
+                else:
+                    reply_text = 'No video found on this link.'
+
                 await bot.send_message(
                     chat_id,
-                    'No video found on this link.',
+                    reply_text,
                     link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
                     reply_to_message_id=message_id
                 )
