@@ -224,6 +224,10 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
 
     output_options = {**video_options, **audio_options}
 
+    return create_mp4_bytes(inputs, **output_options)
+
+
+def create_mp4_bytes(inputs: typing.List[ffmpeg.nodes.FilterableStream], **output_options: str) -> bytes:
     fragmented_mp4_bytes = (
         ffmpeg
             .output(*inputs, 'pipe:', format='mp4', movflags='frag_keyframe+delay_moov', strict='-2', **output_options)
