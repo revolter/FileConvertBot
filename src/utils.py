@@ -222,9 +222,11 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
     else:
         audio_options = {}
 
+    output_options = {**video_options, **audio_options}
+
     fragmented_mp4_bytes = (
         ffmpeg
-            .output(*inputs, 'pipe:', format='mp4', movflags='frag_keyframe+delay_moov', strict='-2', **video_options, **audio_options)
+            .output(*inputs, 'pipe:', format='mp4', movflags='frag_keyframe+delay_moov', strict='-2', **output_options)
             .global_args('-nostdin')
             .run(capture_stdout=True)
     )[0]
