@@ -180,11 +180,11 @@ def defragment_mp4(fragmented_mp4_bytes: bytes) -> bytes:
 
 @log_ffmpeg_errors
 def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typing.Optional[str] = None, **input_options: str) -> typing.Optional[bytes]:
+    input_video = ffmpeg.input(input_video_url, **input_options)
+
     if input_audio_url is None:
-        input_video = ffmpeg.input(input_video_url, **input_options)
         inputs = [input_video]
     else:
-        input_video = ffmpeg.input(input_video_url, **input_options)
         input_audio = ffmpeg.input(input_audio_url, **input_options)
         inputs = [input_video, input_audio]
 
