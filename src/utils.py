@@ -183,24 +183,17 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
     if input_audio_url is None:
         input_video = ffmpeg.input(input_video_url, **input_options)
         inputs = [input_video]
-
-        fragmented_mp4_bytes = (
-            ffmpeg
-                .output(*inputs, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
-                .global_args('-nostdin')
-                .run(capture_stdout=True)
-        )[0]
     else:
         input_video = ffmpeg.input(input_video_url, **input_options)
         input_audio = ffmpeg.input(input_audio_url, **input_options)
         inputs = [input_video, input_audio]
 
-        fragmented_mp4_bytes = (
-            ffmpeg
-                .output(*inputs, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
-                .global_args('-nostdin')
-                .run(capture_stdout=True)
-        )[0]
+    fragmented_mp4_bytes = (
+        ffmpeg
+            .output(*inputs, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
+            .global_args('-nostdin')
+            .run(capture_stdout=True)
+    )[0]
 
     return defragment_mp4(fragmented_mp4_bytes)
 
