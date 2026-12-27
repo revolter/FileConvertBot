@@ -54,6 +54,30 @@ def has_audio_stream(video_url: typing.Optional[str]) -> bool:
     return len(streams) > 0
 
 
+def should_copy_video(video_url: typing.Optional[str], **input_options: str) -> bool:
+    info = ffmpeg.probe(
+        video_url,
+        select_streams='v',
+        show_entries='format=:streams=codec_name,sample_aspect_ratio:stream_side_data=rotation',
+        **input_options
+    )
+    streams = info.get('streams', [])
+
+    return all(
+        stream.get('codec_name') == 'h264'
+        and stream.get('sample_aspect_ratio', '1:1') == '1:1'
+        and not any(side_data.get('rotation') for side_data in stream.get('side_data_list', []))
+        for stream in streams
+    )
+
+
+def should_copy_audio(media_url: typing.Optional[str], **input_options: str) -> bool:
+    info = ffmpeg.probe(media_url, select_streams='a', show_entries='format=:streams=codec_name', **input_options)
+    streams = info.get('streams', [])
+
+    return all(stream.get('codec_name') == 'aac' for stream in streams)
+
+
 def get_duration(media_url: str) -> typing.Optional[int]:
     try:
         info = ffmpeg.probe(media_url, show_entries='format=duration')
@@ -180,24 +204,40 @@ def defragment_mp4(fragmented_mp4_bytes: bytes) -> bytes:
 
 @log_ffmpeg_errors
 def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typing.Optional[str] = None, **input_options: str) -> typing.Optional[bytes]:
-    if input_audio_url is None:
-        fragmented_mp4_bytes = (
-            ffmpeg
-                .input(input_video_url, **input_options)
-                .output('pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
-                .global_args('-nostdin')
-                .run(capture_stdout=True)
-        )[0]
-    else:
-        input_video = ffmpeg.input(input_video_url, **input_options)
-        input_audio = ffmpeg.input(input_audio_url, **input_options)
+    input_video = ffmpeg.input(input_video_url, **input_options)
 
-        fragmented_mp4_bytes = (
-            ffmpeg
-                .output(input_video, input_audio, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
-                .global_args('-nostdin')
-                .run(capture_stdout=True)
-        )[0]
+    if input_audio_url is None:
+        inputs = [input_video]
+    else:
+        input_audio = ffmpeg.input(input_audio_url, **input_options)
+        inputs = [input_video, input_audio]
+
+    if should_copy_video(input_video_url, **input_options):
+        video_options = {'vcodec': 'copy'}
+    else:
+        video_options = {'vf': constants.SQUARE_PIXELS_FILTER}
+
+    if should_copy_audio(input_audio_url or input_video_url, **input_options):
+        audio_options = {'acodec': 'copy', 'bsf:a': 'aac_adtstoasc'}
+    else:
+        audio_options = {}
+
+    output_options = {**video_options, **audio_options}
+    mp4_bytes = create_mp4_bytes(inputs, **output_options)
+
+    if 'vcodec' in video_options and len(mp4_bytes) > telegram.constants.FileSizeLimit.FILESIZE_UPLOAD:
+        return create_mp4_bytes(inputs, vf=constants.SQUARE_PIXELS_FILTER, **audio_options)
+
+    return mp4_bytes
+
+
+def create_mp4_bytes(inputs: typing.List[ffmpeg.nodes.FilterableStream], **output_options: str) -> bytes:
+    fragmented_mp4_bytes = (
+        ffmpeg
+            .output(*inputs, 'pipe:', format='mp4', movflags='frag_keyframe+delay_moov', strict='-2', **output_options)
+            .global_args('-nostdin')
+            .run(capture_stdout=True)
+    )[0]
 
     return defragment_mp4(fragmented_mp4_bytes)
 
