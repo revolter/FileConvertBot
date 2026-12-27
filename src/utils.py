@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 
 import functools
+import io
 import logging
 import typing
 
+import av
 import pdf2image
 import ffmpeg
 import telegram.constants
@@ -112,7 +114,7 @@ def log_ffmpeg_errors(function: typing.Callable[..., typing.Optional[bytes]]) ->
     def wrapper(*args: typing.Any, **kwargs: typing.Any) -> typing.Optional[bytes]:
         try:
             return function(*args, **kwargs)
-        except ffmpeg.Error as error:
+        except (ffmpeg.Error, av.FFmpegError) as error:
             logger.error(f'ffmpeg error: {error}')
 
         return None
@@ -135,10 +137,51 @@ def convert_to_opus(input_audio_url: str) -> typing.Optional[bytes]:
     )[0]
 
 
+def defragment_mp4(fragmented_mp4_bytes: bytes) -> bytes:
+    """
+    Repackage a fragmented MP4 as a normal one, in memory and without
+    re-encoding it.
+
+    ffmpeg can only write fragmented MP4s to a pipe, because for normal ones it
+    has to go back and fill in the start of the file. Safari shows a wrong,
+    shorter length for the fragmented ones.
+    """
+
+    with io.BytesIO() as output_bytes:
+        with (
+            av.open(io.BytesIO(fragmented_mp4_bytes), mode='r') as input_container,
+            av.open(
+                output_bytes,
+                mode='w',
+                format='mp4',
+                # Moves the index to the start of the file, so that the video
+                # can be played while it's downloading.
+                options={'movflags': 'faststart'},
+                # Used for reading back what was already written, while moving
+                # it to make room for the index.
+                io_open=lambda *_: io.BytesIO(output_bytes.getvalue())
+            ) as output_container
+        ):
+            output_streams = {
+                input_stream.index: output_container.add_stream_from_template(input_stream) for input_stream in input_container.streams
+            }
+
+            for packet in input_container.demux():
+                # The demuxer ends each stream with an empty packet.
+                if packet.dts is None:
+                    continue
+
+                packet.stream = output_streams[packet.stream_index]
+
+                output_container.mux(packet)
+
+        return output_bytes.getvalue()
+
+
 @log_ffmpeg_errors
 def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typing.Optional[str] = None, **input_options: str) -> typing.Optional[bytes]:
     if input_audio_url is None:
-        return (
+        fragmented_mp4_bytes = (
             ffmpeg
                 .input(input_video_url, **input_options)
                 .output('pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
@@ -149,12 +192,14 @@ def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typin
         input_video = ffmpeg.input(input_video_url, **input_options)
         input_audio = ffmpeg.input(input_audio_url, **input_options)
 
-        return (
+        fragmented_mp4_bytes = (
             ffmpeg
                 .output(input_video, input_audio, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
                 .global_args('-nostdin')
                 .run(capture_stdout=True)
         )[0]
+
+    return defragment_mp4(fragmented_mp4_bytes)
 
 
 @log_ffmpeg_errors
@@ -191,7 +236,9 @@ def convert_to_rounded_video(input_video_url: typing.Optional[str]) -> typing.Op
         ffmpeg_joined = ffmpeg.concat(ffmpeg_input_video, v=1).node
         ffmpeg_output = ffmpeg.output(ffmpeg_joined[0], 'pipe:', format='mp4', movflags='frag_keyframe+empty_moov', strict='-2')
 
-    return ffmpeg_output.run(capture_stdout=True, cmd=['ffmpeg', '-nostdin'])[0]
+    fragmented_mp4_bytes = ffmpeg_output.run(capture_stdout=True, cmd=['ffmpeg', '-nostdin'])[0]
+
+    return defragment_mp4(fragmented_mp4_bytes)
 
 
 @log_ffmpeg_errors
