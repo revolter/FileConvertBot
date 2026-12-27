@@ -16,7 +16,7 @@ dependencies = [
     "python-telegram-bot[webhooks]",
     "requests",
     "tenacity",
-    "yt-dlp[default]",
+    "yt-dlp[default, curl-cffi]",
 ]
 
 [dependency-groups]
