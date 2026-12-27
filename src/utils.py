@@ -181,10 +181,11 @@ def defragment_mp4(fragmented_mp4_bytes: bytes) -> bytes:
 @log_ffmpeg_errors
 def convert_to_mp4(input_video_url: typing.Optional[str], input_audio_url: typing.Optional[str] = None, **input_options: str) -> typing.Optional[bytes]:
     if input_audio_url is None:
+        input_video = ffmpeg.input(input_video_url, **input_options)
+
         fragmented_mp4_bytes = (
             ffmpeg
-                .input(input_video_url, **input_options)
-                .output('pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
+                .output(input_video, 'pipe:', format='mp4', vf=constants.SQUARE_PIXELS_FILTER, movflags='frag_keyframe+empty_moov', strict='-2')
                 .global_args('-nostdin')
                 .run(capture_stdout=True)
         )[0]
