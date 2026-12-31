@@ -58,7 +58,9 @@ def should_copy_video(video_url: typing.Optional[str], **input_options: str) -> 
     info = ffmpeg.probe(
         video_url,
         select_streams='v',
-        show_entries='format=:streams=codec_name,sample_aspect_ratio:stream_side_data=rotation',
+        # FIXME: Use `stream_side_data=rotation` again after the migration to
+        # Docker (#95). It needs at least ffprobe 6.0.
+        show_entries='format=:streams=codec_name,sample_aspect_ratio:stream_side_data_list',
         **input_options
     )
     streams = info.get('streams', [])
