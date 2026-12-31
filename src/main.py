@@ -45,6 +45,18 @@ application: telegram.ext.Application
 worker_semaphore: asyncio.Semaphore
 
 
+def unsupported_file_text(codec: typing.Optional[str], file_url: typing.Optional[str]) -> str:
+    extension = os.path.splitext(file_url or '')[1][1:].lower()
+
+    if extension and codec and codec.lower() != extension:
+        return f'File type "{extension}" ({codec}) is not yet supported.'
+
+    if extension or codec:
+        return f'File type "{extension or codec}" is not yet supported.'
+
+    return 'File type is not yet supported.'
+
+
 async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
     db_user = database.User.create_or_update_user(user.id, user.username)
 
@@ -384,18 +396,9 @@ async def convert_file(message: telegram.Message, context: telegram.ext.ContextT
 
         if output_type == constants.OutputType.NONE:
             if chat_type == telegram.Chat.PRIVATE:
-                if invalid_format is None and input_file_url is not None:
-                    parts = os.path.splitext(input_file_url)
-
-                    if parts is not None and len(parts) >= 2:
-                        extension = parts[1]
-
-                        if extension is not None:
-                            invalid_format = extension[1:]
-
                 await bot.send_message(
                     chat_id=chat_id,
-                    text=f'File type "{invalid_format}" is not yet supported.',
+                    text=unsupported_file_text(invalid_format, input_file_url),
                     reply_to_message_id=message_id
                 )
 
@@ -579,18 +582,9 @@ async def message_video_handler(update: telegram.Update, context: telegram.ext.C
                 continue
 
         if output_type == constants.OutputType.NONE:
-            if invalid_format is None and input_file_url is not None:
-                parts = os.path.splitext(input_file_url)
-
-                if parts is not None and len(parts) >= 2:
-                    extension = parts[1]
-
-                    if extension is not None:
-                        invalid_format = extension[1:]
-
             await bot.send_message(
                 chat_id=chat_id,
-                text=f'File type "{invalid_format}" is not yet supported.',
+                text=unsupported_file_text(invalid_format, input_file_url),
                 reply_to_message_id=message_id
             )
 
@@ -931,18 +925,9 @@ async def convert_to_rounded_video(update: telegram.Update, context: telegram.ex
 
         if output_type == constants.OutputType.NONE:
             if chat_type == telegram.Chat.PRIVATE:
-                if invalid_format is None and input_file_url is not None:
-                    parts = os.path.splitext(input_file_url)
-
-                    if parts is not None and len(parts) >= 2:
-                        extension = parts[1]
-
-                        if extension is not None:
-                            invalid_format = extension[1:]
-
                 await bot.send_message(
                     chat_id=chat_id,
-                    text=f'File type "{invalid_format}" is not yet supported.',
+                    text=unsupported_file_text(invalid_format, input_file_url),
                     reply_to_message_id=message_id
                 )
 
